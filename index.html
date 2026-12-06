@@ -2,10 +2,14 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LanghamHub</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a2142'/%3E%3Ccircle cx='24' cy='28' r='9' fill='%23f2a516'/%3E%3Ccircle cx='40' cy='28' r='9' fill='%23fff'/%3E%3Cpath d='M12 50c2-8 7-12 12-12s10 4 12 12M28 50c2-8 7-12 12-12s10 4 12 12' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%233a2142%22/%3E%3Cg transform=%22translate(256 262) scale(1.06) translate(-256 -262)%22%3E%3Cpath d=%22M256 104 L414 236 Q424 245 414 252 L380 252 L380 396 Q380 412 364 412 L148 412 Q132 412 132 396 L132 252 L98 252 Q88 245 98 236 Z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-width=%2216%22 stroke-linejoin=%22round%22/%3E%3Cg fill=%22%23f2a516%22%3E%3Crect x=%22198%22 y=%22262%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22264%22 y=%22262%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22198%22 y=%22328%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22264%22 y=%22328%22 width=%2250%22 height=%2250%22 rx=%2210%22 fill=%22%23c3559b%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <meta name="apple-mobile-web-app-title" content="LanghamHub">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#3a2142">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +33,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-.top{background:var(--plum);color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.top{background:var(--plum);color:#fff;position:sticky;top:0;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);z-index:5;box-shadow:0 2px 0 rgba(0,0,0,.08)}
 .bar{max-width:1240px;margin:auto;padding:14px max(4vw,14px) 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bar h1{font-size:clamp(21px,5.6vw,24px);font-weight:700;flex:1 0 auto;white-space:nowrap}
 .st{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.12);white-space:nowrap}
@@ -51,7 +55,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs button{flex:none;border:0;background:transparent;color:#e9dcee;padding:10px 14px 12px;border-radius:12px 12px 0 0;font-weight:700;cursor:pointer;min-height:44px;position:relative}
 .tabs button[aria-current=true]{background:var(--bg);color:var(--ink)}
 .tabs .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--acc);color:#2a1730;font-size:13px}
-main{max-width:1240px;margin:auto;padding:20px max(4vw,14px) 80px}
+main{max-width:1240px;margin:auto;padding:20px max(4vw,14px,env(safe-area-inset-left)) calc(80px + env(safe-area-inset-bottom))}
 .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .head h2{font-size:clamp(26px,5vw,40px);flex:1 1 220px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
@@ -74,13 +78,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .av:first-child{margin-left:0}.av.pet{border-radius:9px}
 </style>
 <header class="top">
-  <div class="bar"><button class="hb" id="homeBtn" data-act="tab" data-v="home" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button><h1 id="ttl" style="overflow:hidden;display:flex;align-items:center;gap:10px"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a2142'/%3E%3Ccircle cx='24' cy='28' r='9' fill='%23f2a516'/%3E%3Ccircle cx='40' cy='28' r='9' fill='%23fff'/%3E%3Cpath d='M12 50c2-8 7-12 12-12s10 4 12 12M28 50c2-8 7-12 12-12s10 4 12 12' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" alt="" width="34" height="34" style="border-radius:9px;box-shadow:0 0 0 2px rgba(255,255,255,.25)">LanghamHub</h1><span class="st" id="st">Connecting…</span></div>
+  <div class="bar"><button class="hb" id="homeBtn" data-act="tab" data-v="home" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button><h1 id="ttl" style="overflow:hidden;display:flex;align-items:center;gap:10px"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%233a2142%22/%3E%3Cg transform=%22translate(256 262) scale(1.06) translate(-256 -262)%22%3E%3Cpath d=%22M256 104 L414 236 Q424 245 414 252 L380 252 L380 396 Q380 412 364 412 L148 412 Q132 412 132 396 L132 252 L98 252 Q88 245 98 236 Z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-width=%2216%22 stroke-linejoin=%22round%22/%3E%3Cg fill=%22%23f2a516%22%3E%3Crect x=%22198%22 y=%22262%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22264%22 y=%22262%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22198%22 y=%22328%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22264%22 y=%22328%22 width=%2250%22 height=%2250%22 rx=%2210%22 fill=%22%23c3559b%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" alt="" width="38" height="38" style="border-radius:10px;background:#fff1;outline:1px solid #ffffff2e">LanghamHub</h1><span class="st" id="st">Connecting…</span></div>
 </header>
 
 <style>
 .ev{display:grid;grid-template-columns:86px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;min-height:52px}
 .ev .tm{font-family:Outfit,sans-serif;font-weight:600;font-size:15px;white-space:nowrap}
-.ev b{display:block;line-height:1.25}.ev small{color:var(--mute);font-size:13px}
+.ev b{display:block;line-height:1.25}.ev small{color:var(--mute);font-size:13px}.ev .bn{margin-top:2px}
 .ev .who{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:520px){.ev{grid-template-columns:64px 1fr}.ev .who{grid-column:2;justify-content:flex-start}}
 .day{margin-bottom:18px}
@@ -190,7 +194,7 @@ legend{font-weight:700;font-size:14px;margin-bottom:6px;display:flex;gap:8px;ali
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <style>
-.lock{position:fixed;inset:0;z-index:40;background:var(--plum);display:grid;place-items:center;padding:20px}
+.lock{position:fixed;inset:0;z-index:40;background:var(--plum);display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
 .lk{background:var(--card);border-radius:22px;padding:24px;width:min(420px,100%)}
 .lk h2{font-size:30px;margin-bottom:4px}.lk label{display:block;font-weight:700;font-size:14px;margin:14px 0}
 .lk input[type=password]{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:18px;min-height:48px}
@@ -198,7 +202,7 @@ legend{font-weight:700;font-size:14px;margin-bottom:6px;display:flex;gap:8px;ali
 .wh button[aria-pressed=true]{background:var(--pl);border-color:var(--pl);color:#fff}
 .err{color:var(--warn);font-weight:600;min-height:1.5em;margin:0 0 8px}
 </style>
-<div class="lock" id="lock" hidden><form class="lk" id="lockf"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a2142'/%3E%3Ccircle cx='24' cy='28' r='9' fill='%23f2a516'/%3E%3Ccircle cx='40' cy='28' r='9' fill='%23fff'/%3E%3Cpath d='M12 50c2-8 7-12 12-12s10 4 12 12M28 50c2-8 7-12 12-12s10 4 12 12' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" alt="" width="56" height="56" style="border-radius:14px;margin-bottom:12px"><h2>LanghamHub</h2><p class="mute" style="margin:0">Your family's week, together. Enter your passcode to open it.</p>
+<div class="lock" id="lock" hidden><form class="lk" id="lockf"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%233a2142%22/%3E%3Cg transform=%22translate(256 262) scale(1.06) translate(-256 -262)%22%3E%3Cpath d=%22M256 104 L414 236 Q424 245 414 252 L380 252 L380 396 Q380 412 364 412 L148 412 Q132 412 132 396 L132 252 L98 252 Q88 245 98 236 Z%22 fill=%22%23fff%22 stroke=%22%23fff%22 stroke-width=%2216%22 stroke-linejoin=%22round%22/%3E%3Cg fill=%22%23f2a516%22%3E%3Crect x=%22198%22 y=%22262%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22264%22 y=%22262%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22198%22 y=%22328%22 width=%2250%22 height=%2250%22 rx=%2210%22/%3E%3Crect x=%22264%22 y=%22328%22 width=%2250%22 height=%2250%22 rx=%2210%22 fill=%22%23c3559b%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" alt="" width="56" height="56" style="border-radius:14px;margin-bottom:12px"><h2>LanghamHub</h2><p class="mute" style="margin:0">Your family's week, together. Enter your passcode to open it.</p>
 <div id="whoW"><p style="font-weight:700;font-size:14px;margin:16px 0 8px">Who's this?</p><div class="wh" id="who"></div></div>
 <label>Passcode<input type="password" id="pc" autocomplete="current-password" required></label><p class="err" id="lerr" role="alert"></p>
 <button class="btn p" style="width:100%;min-height:50px" id="lbtn">Unlock</button></form></div>
@@ -376,7 +380,7 @@ function whoHtml(ids){const ps=(ids||[]).filter(i=>S.people[i]).map(i=>({id:i,..
 function evRow(e){const[cn,cc]=catOf(e.cat);
   const tm=e.allDay||(AWAY[e.cat]&&!e.start)?'All day':e.start?esc(e.start)+(e.endTime?'<small style="display:block">to '+esc(e.endTime)+'</small>':''):'Time tbc';
   const span=e.end&&e.end>e.date?' · '+fmt(e.date,{day:'numeric',month:'short'})+' – '+fmt(e.end,{day:'numeric',month:'short'}):'';
-  return `<button class="ev ${e.virt?'v':''} ${CICON[e.cat]?'away':''}" style="--c:${cc}" data-act="ev" data-id="${esc(e.id)}" data-d="${esc(e.occ||'')}"><span class="tm">${tm}</span><span class="eb"><b>${cic(e.cat)}${esc(e.title)}</b><small>${e.virt==='work'?'Working pattern':e.virt==='bh'?'Bank holiday':e.virt?'Routine · '+cn:cn+(e.cat==='medical'&&e.med?' · '+esc(e.med):'')}${esc(span)}${!e.virt&&+e.cost>0?' · '+money(e.cost)+(e.costPaid?' (paid)':''):''}${e.where?(e.virt==='routine'?' · <b style="display:inline;color:var(--ink)">'+(e.changed?'this day: ':'')+esc(e.where)+'</b>':' · '+esc(e.where)):''}</small></span><span class="who">${e.virt==="work"||e.virt==="bh"?"":whoHtml(e.people)}</span></button>`}
+  return `<button class="ev ${e.virt?'v':''} ${CICON[e.cat]?'away':''}" style="--c:${cc}" data-act="ev" data-id="${esc(e.id)}" data-d="${esc(e.occ||'')}"><span class="tm">${tm}</span><span class="eb"><b>${cic(e.cat)}${esc(e.title)}</b><small>${e.virt==='work'?'Working pattern':e.virt==='bh'?'Bank holiday':e.virt?'Routine · '+cn:cn+(e.cat==='medical'&&e.med?' · '+esc(e.med):'')}${esc(span)}${!e.virt&&+e.cost>0?' · '+money(e.cost)+(e.costPaid?' (paid)':''):''}${e.where?(e.virt==='routine'?' · <b style="display:inline;color:var(--ink)">'+(e.changed?'this day: ':'')+esc(e.where)+'</b>':' · '+esc(e.where)):''}</small>${e.notes?`<small class="bn">${esc(e.notes)}</small>`:''}</span><span class="who">${e.virt==="work"||e.virt==="bh"?"":whoHtml(e.people)}</span></button>`}
 function taskList(d){const ch=choresOn(d),dn=ch.filter(c=>isDone(c.id,d)).length;
   if(!ch.length)return '<p class="empty">No tasks scheduled.</p>';
   return `<div class="tally"><b>${dn}<span> / ${ch.length}</span></b><span>${dn===ch.length?'All done':'done'}</span><div class="pg"><i style="width:${Math.round(dn/ch.length*100)}%"></i></div></div>`+
