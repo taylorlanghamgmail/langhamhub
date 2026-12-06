@@ -136,9 +136,15 @@ table.ch{border-collapse:separate;border-spacing:4px;width:100%;min-width:440px}
 .x{border:0;background:none;width:40px;height:40px;cursor:pointer;color:var(--mute);font-size:20px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.tile b{display:block;font:700 clamp(24px,4vw,32px)/1.1 Outfit,sans-serif;white-space:nowrap}
+.tile b{display:block;font:700 clamp(21px,4vw,30px)/1.15 Outfit,sans-serif;overflow-wrap:anywhere}
+.br .amt{max-width:9.5em;white-space:normal!important;text-align:right}
+.tile.tl{text-align:left;cursor:pointer;font:inherit;color:inherit;box-shadow:0 2px 0 var(--line)}.tile.tl small{display:block;margin-top:4px;font-weight:700;color:var(--pltx);font-size:13px}
 .tile.k{background:var(--pl);color:#fff;border-color:transparent}
 .br{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.br.pd{background:light-dark(#e2f4e5,#15301c);border-radius:10px;padding-inline:10px;border-bottom-color:transparent;margin:4px 0}.br .ok{color:light-dark(#1d6b2f,#8ee0a0);display:inline}
+.bn{display:block;font-size:13px;line-height:1.35;color:var(--mute);font-weight:400;font-style:italic;margin-top:3px;white-space:pre-line;overflow-wrap:anywhere}
+.bn .acc{display:inline-block;font-style:normal;font-weight:700;font-size:12.5px;color:var(--pltx);background:var(--soft);border-radius:6px;padding:0 6px;margin-right:6px}
+.mn .mt{flex:1 1 auto;min-width:0}.mn .mt .bn{margin-top:1px}
 .br .amt{font-family:Outfit,sans-serif;font-weight:600;text-align:right;white-space:nowrap}
 .br button.t{border:0;background:none;text-align:left;cursor:pointer;padding:0}
 .br small{display:block;color:var(--mute);font-size:13px}
@@ -243,7 +249,7 @@ const SW=['#d64550','#3d6fb6','#2a9d8f','#d18a00','#c3559b','#5a4fcf','#1f8a4c',
 const COLLS=['people','events','chores','done','bills','shop','meals','routines','settings'];
 const S={};COLLS.forEach(c=>S[c]={});
 let ME='',started=false,taskDay=today(),db=null,view='home',cursor=today(),calMode='month',pending=false;
-const VIEWS=['home','today','calendar','plan','tasks','meals','shopping','bills','setup'];
+const VIEWS=['home','today','calendar','plan','tasks','meals','shopping','bills','setup','spend'];
 
 const list=c=>Object.entries(S[c]).map(([id,v])=>({id,...v}));
 const ppl=()=>list('people').sort((a,b)=>Object.keys(KIND).indexOf(a.kind)-Object.keys(KIND).indexOf(b.kind)||String(a.name).localeCompare(b.name));
@@ -326,18 +332,42 @@ function ruleText(r){const a={before:', or the working day before',after:', or t
   if(r.type==='date')return 'on the '+ord(+r.day||1)+a;if(r.type==='lastwork')return 'on the last working day';
   if(r.type==='nthwk')return 'on the '+(r.n==='last'?'last':ord(+r.n||1))+' '+WK[+r.wd||0]+a;if(r.type==='interval')return 'every '+((+r.every||4)>1?r.every+' weeks':'week')+a;return ''}
 const recurring=b=>b.repeat&&b.repeat!=='none';
-function billOn(b,d){if(!b.due)return false;if(!recurring(b))return d===b.due;if(d<b.due||(b.until&&d>b.until))return false;
+function billOn(b,d){if(!b.due)return false;if(b.shift==='before'||b.shift==='after'){for(let k=-6;k<=6;k++){const x=addD(d,k);if(nomOn(b,x)&&adj(x,b.shift)===d)return true}return false}return nomOn(b,d)}
+function nomOn(b,d){if(!b.due)return false;if(!recurring(b))return d===b.due;if(d<b.due||(b.until&&d>b.until))return false;
   const diff=Math.round((pd(d)-pd(b.due))/864e5);if(b.repeat==='weekly')return diff%7===0;if(b.repeat==='4weekly')return diff%28===0;
   const a=pd(b.due),x=pd(d),md=(x.getFullYear()-a.getFullYear())*12+x.getMonth()-a.getMonth(),st=b.repeat==='monthly'?1:b.repeat==='quarterly'?3:12;
   return md%st===0&&x.getDate()===Math.min(a.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0).getDate())}
 function allBills(){const o=list('bills');
-  list('events').forEach(e=>{if(+e.cost>0)o.push({id:'ev:'+e.id,src:'Calendar',title:e.title,amount:+e.cost,due:e.date||'',cat:catOf(e.cat)[0],paid:!!e.costPaid,repeat:'none'})});
+  list('events').forEach(e=>{if(+e.cost>0)o.push({id:'ev:'+e.id,src:'Calendar',title:e.title,notes:e.notes||'',amount:+e.cost,due:e.date||'',cat:catOf(e.cat)[0],paid:!!e.costPaid,repeat:'none'})});
   list('chores').forEach(c=>{if(+c.cost>0&&c.freq==='once')o.push({id:'tk:'+c.id,src:'Tasks',title:c.name,amount:+c.cost,due:c.on||'',cat:'Task',paid:!!c.costPaid,repeat:'none'})});return o}
 const billsOn=d=>allBills().filter(b=>billOn(b,d)&&(recurring(b)||!b.paid));
 const calBills=d=>SET().showBills===false?[]:billsOn(d);
 function nextBill(b,from){if(!recurring(b))return b.due;let d=from<b.due?b.due:from;for(let i=0;i<400;i++,d=addD(d,1))if(billOn(b,d))return d;return ''}
+const blo=b=>b.variable?(+b.min||0):(+b.amount||0),bhi=b=>b.variable?Math.max(+b.max||0,+b.min||0):(+b.amount||0);
+const acctName=b=>b.acct==='joint'?'Joint account':b.acct&&S.people[b.acct]?S.people[b.acct].name+"'s account":'';
+const bnote=b=>{const a=acctName(b);return a||b.notes?`<small class="bn">${a?`<b class="acc">${esc(a)}</b>`:''}${b.notes?esc(b.notes):''}</small>`:''};
+const rng=(a,b)=>Math.abs(a-b)<0.005?money(a):money(a)+' – '+money(b);
+const amt=b=>b.variable?(blo(b)||bhi(b)?rng(blo(b),bhi(b)):'Variable'):money(b.amount);
+const sumR=a=>[a.reduce((t,x)=>t+blo(x),0),a.reduce((t,x)=>t+bhi(x),0),a.filter(x=>x.variable&&!blo(x)&&!bhi(x)).length],rtx=r=>(r[2]&&!r[0]&&!r[1]?'Variable':rng(r[0],r[1])+(r[2]?' + variable':''));
+function monthEnd(d){const x=pd(d);return ds(new Date(x.getFullYear(),x.getMonth()+1,0))}
+function monthItems(d){const end=monthEnd(d),n=Math.round((pd(end)-pd(d))/864e5);
+  const rec=n>0?upcoming(addD(d,1),n-1).filter(y=>recurring(y[1])):[],one=allBills().filter(b=>!recurring(b)&&!b.paid&&b.due&&b.due<=end).map(b=>[b.due,b]);
+  return [...rec,...one].sort((a,b)=>a[0].localeCompare(b[0]))}
+function monthPaid(d){const ms=d.slice(0,8)+'01',o=[];for(let x=ms;x<=d;x=addD(x,1))allBills().forEach(b=>{if(recurring(b)&&billOn(b,x))o.push([x,b])});
+  allBills().forEach(b=>{if(!recurring(b)&&b.paid&&String(b.due||'').startsWith(d.slice(0,7)))o.push([b.due,b])});return o}
+function monthLeft(d){const r=sumR(monthItems(d).map(y=>y[1]));return {total:r[0],hi:r[1],text:rtx(r)}}
+function vSpend(){const d=today(),it=monthItems(d),pdn=monthPaid(d),mon=fmt(d,{month:'long'});
+  const keys=[...adults().map(a=>a.id),'joint',''],name=k=>k==='joint'?'Joint account':k?((S.people[k]||{}).name||'Unknown')+"'s account":'Account not set';
+  const grp=k=>it.filter(y=>(y[1].acct||'')===k||(k===''&&y[1].acct&&y[1].acct!=='joint'&&!S.people[y[1].acct])),gp=k=>pdn.filter(y=>(y[1].acct||'')===k);
+  const cards=keys.filter(k=>k!==''||grp('').length||gp('').length).map(k=>{const a=grp(k),pp=gp(k);
+    return `<section class="card"><h3>${esc(name(k))}</h3><div class="tally" style="grid-template-columns:1fr"><b style="font-size:clamp(26px,7vw,34px)">${rtx(sumR(a.map(y=>y[1])))}</b><span>left to go out by ${fmt(monthEnd(d),{day:'numeric',month:'short'})}${pp.length?' · '+rtx(sumR(pp.map(y=>y[1])))+' already gone out':''}</span></div>
+    ${a.map(([x,b])=>`<div class="mn ${x<d?'od':''}"><i>£</i><div class="mt">${esc(b.title)} · ${x<d?'overdue':x===addD(d,1)?'tomorrow':fmt(x,{weekday:'short',day:'numeric'})}${b.notes?`<small class="bn">${esc(b.notes)}</small>`:''}</div><span>${amt(b)}</span></div>`).join('')||'<p class="empty">Nothing else due this month.</p>'}</section>`}).join('');
+  return `<div class="head"><button class="btn" data-act="tab" data-v="bills">‹ Bills</button><h2>Left to pay in ${mon}</h2></div>
+  <p class="mute" style="margin:-6px 0 16px">Everything still to go out of each account before the end of ${mon}, including unpaid one-offs. Bills due today count as gone out. Updates as bills are paid and resets on the 1st.</p>
+  <div class="tiles"><div class="tile k"><span>All accounts</span><b>${rtx(sumR(it.map(y=>y[1])))}</b></div><div class="tile"><span>Already gone out in ${mon}</span><b>${rtx(sumR(pdn.map(y=>y[1])))}</b></div></div>
+  <div class="grid">${cards}</div>`}
 function upcoming(from,days){const o=[];for(let i=0;i<=days;i++){const d=addD(from,i);billsOn(d).forEach(b=>o.push([d,b]))}return o}
-const moneyHtml=d=>payOn(d).map(p=>`<div class="mn pay"><i>£</i>Pay day · ${esc(p.name)}</div>`).join('')+calBills(d).map(b=>`<div class="mn"><i>£</i>${esc(b.title)}<span>${money(b.amount)}</span></div>`).join('');
+const moneyHtml=d=>payOn(d).map(p=>`<div class="mn pay"><i>£</i>Pay day · ${esc(p.name)}</div>`).join('')+calBills(d).map(b=>`<div class="mn"><i>£</i><div class="mt">${esc(b.title)}${bnote(b)}</div><span>${amt(b)}</span></div>`).join('');
 
 function whoHtml(ids){const ps=(ids||[]).filter(i=>S.people[i]).map(i=>({id:i,...S.people[i]}));
   if(!ps.length)return '<span class="tag warn">No one yet</span>';
@@ -365,7 +395,7 @@ function vToday(){const d=today(),evs=evOn(d),ch=choresOn(d),m=S.meals[d],tp=toP
    <section class="card"><h3>Tonight's dinner<span class="sp"></span><button class="btn s" data-act="tab" data-v="meals">Plan meals</button></h3><p style="font:600 22px/1.2 Outfit,sans-serif;margin:0">${m&&m.meal?esc(m.meal):'<span class="mute" style="font-size:17px">Not decided yet</span>'}</p></section>
    <section class="card"><h3>Coming up this week</h3>${soon.slice(0,8).map(([x,e])=>`<div class="mute" style="font-size:13px;font-weight:700">${fmt(x,{weekday:'short',day:'numeric',month:'short'})}</div>${evRow(e)}`).join('')||'<p class="empty">Nothing in the next 7 days.</p>'}</section>
    <section class="card"><h3>Needs planning<span class="sp"></span><button class="btn s" data-act="tab" data-v="plan">Open</button></h3>${tp.length?tp.slice(0,4).map(e=>`<div class="tick" style="flex-wrap:wrap"><span class="tx">${esc(e.title)}</span>${needs(e).map(n=>`<span class="tag warn">${n}</span>`).join(' ')}</div>`).join(''):'<p class="empty">Everything has a date, time and people.</p>'}</section>
-   <section class="card"><h3>Money coming up<span class="sp"></span><button class="btn s" data-act="tab" data-v="bills">Bills</button></h3>${pays.map(([p,x])=>`<div class="mn pay"><i>£</i>${esc(p.name)} paid ${x===d?'today':fmt(x,{weekday:'short',day:'numeric',month:'short'})}<span>${x===d?'':Math.round((pd(x)-pd(d))/864e5)+' days'}</span></div>`).join('')}${od.map(b=>`<div class="mn od"><i>£</i>${esc(b.title)} · overdue<span>${money(b.amount)}</span></div>`).join('')}${up.slice(0,8).map(([x,b])=>`<div class="mn"><i>£</i>${esc(b.title)} · ${fmt(x,{day:'numeric',month:'short'})}<span>${money(b.amount)}</span></div>`).join('')}${up.length>8?`<p class="mute" style="margin:4px 0 0;font-size:14px">+${up.length-8} more in the next 30 days</p>`:''}${!pays.length&&!up.length&&!od.length?'<p class="empty">No bills or pay days set up yet.</p>':''}</section>
+   <section class="card"><h3>Money coming up<span class="sp"></span><button class="btn s" data-act="tab" data-v="bills">Bills</button></h3>${pays.map(([p,x])=>`<div class="mn pay"><i>£</i>${esc(p.name)} paid ${x===d?'today':fmt(x,{weekday:'short',day:'numeric',month:'short'})}<span>${x===d?'':Math.round((pd(x)-pd(d))/864e5)+' days'}</span></div>`).join('')}${od.map(b=>`<div class="mn od"><i>£</i><div class="mt">${esc(b.title)} · overdue${bnote(b)}</div><span>${amt(b)}</span></div>`).join('')}${up.slice(0,8).map(([x,b])=>`<div class="mn"><i>£</i><div class="mt">${esc(b.title)} · ${fmt(x,{day:'numeric',month:'short'})}${bnote(b)}</div><span>${amt(b)}</span></div>`).join('')}${up.length>8?`<p class="mute" style="margin:4px 0 0;font-size:14px">+${up.length-8} more in the next 30 days</p>`:''}${!pays.length&&!up.length&&!od.length?'<p class="empty">No bills or pay days set up yet.</p>':''}</section>
    <section class="card"><h3>Shopping list<span class="sp"></span><button class="btn s" data-act="tab" data-v="shopping">Open</button></h3>${shop.length?`<p style="margin:0">${shop.slice(0,10).map(s=>esc(s.name)).join(', ')}${shop.length>10?' and '+(shop.length-10)+' more':''}</p>`:'<p class="empty">List is empty.</p>'}</section>
   </div>`}
 
@@ -420,20 +450,21 @@ function vShop(){const it=list('shop').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a
   <div class="card"><form id="shopf" style="display:flex;gap:8px;margin-bottom:10px"><input class="in" id="shopin" placeholder="Add an item, e.g. 2 pints milk" aria-label="New item" autocomplete="off"><button class="btn p">Add</button></form>
   ${it.map(s=>`<div class="si ${s.done?'on':''}"><label><input type="checkbox" data-shop="${esc(s.id)}" ${s.done?'checked':''}><span>${esc(s.name)}${s.from?` <small>for ${esc(s.from)}</small>`:''}</span></label><button class="x" data-act="shopDel" data-id="${esc(s.id)}" aria-label="Remove ${esc(s.name)}">×</button></div>`).join('')||'<p class="empty">Nothing on the list.</p>'}</div>`}
 
-function vBills(){const d=today(),all=allBills(),sum=a=>a.reduce((t,x)=>t+(+x.amount||0),0);
-  const rec=all.filter(recurring).map(b=>({...b,next:nextBill(b,d)})).sort((a,b)=>String(a.next||'9').localeCompare(String(b.next||'9')));
+function vBills(){const d=today(),all=allBills(),sum=a=>rtx(sumR(a));
+  const ms=d.slice(0,8)+'01',ym=d.slice(0,7),paidOn=b=>{let r='';for(let x=ms;x<=d;x=addD(x,1))if(billOn(b,x))r=x;return r};
+  const rec=all.filter(recurring).map(b=>({...b,next:nextBill(b,addD(d,1)),paidOn:paidOn(b)})).sort((a,b)=>String(a.next||'9').localeCompare(String(b.next||'9')));
   const one=all.filter(b=>!recurring(b)).sort((x,y)=>String(x.due||'9').localeCompare(String(y.due||'9')));
   const un=one.filter(x=>!x.paid),od=un.filter(x=>x.due&&x.due<d),yr=one.filter(x=>x.paid&&String(x.due||'').startsWith(d.slice(0,4)));
-  const pm=rec.filter(b=>b.next).reduce((t,b)=>t+(+b.amount||0)*(PERMONTH[b.repeat]||0),0),up=upcoming(d,30);
+  const pmA=rec.filter(b=>b.next),pm=rng(pmA.reduce((t,b)=>t+blo(b)*(PERMONTH[b.repeat]||0),0),pmA.reduce((t,b)=>t+bhi(b)*(PERMONTH[b.repeat]||0),0)),me=monthLeft(d);
   const pays=adults().filter(p=>p.pay&&p.pay.type).map(p=>[p,nextPays(p.pay,d,1)[0]]).filter(x=>x[1]);
-  const row=x=>`<div class="br"><button class="t" data-act="bill" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><small>${x.src?'<span class="tag">From '+x.src+'</span> ':''}${esc(x.cat||'Other')} · ${x.due?fmt(x.due,{day:'numeric',month:'short',year:'numeric'}):'No date'}${!x.paid&&x.due&&x.due<d?' · <span style="color:var(--warn)">overdue</span>':''}</small></button><span class="amt">${money(x.amount)}</span><button class="btn s ${x.paid?'':'a'}" data-act="paid" data-id="${esc(x.id)}">${x.paid?'Paid ✓':'Mark paid'}</button></div>`;
-  const rrow=x=>`<div class="br"><button class="t" data-act="bill" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><small>${REP[x.repeat]} · ${x.next?'next '+fmt(x.next,{weekday:'short',day:'numeric',month:'short'}):'ended'} · ${esc(x.cat||'Other')}</small></button><span class="amt">${money(x.amount)}</span><span></span></div>`;
-  const groups={};un.forEach(x=>{const k=x.due?x.due.slice(0,7):'none';(groups[k]=groups[k]||[]).push(x)});
+  const row=x=>`<div class="br ${x.paid&&String(x.due||'').startsWith(ym)?'pd':''}"><button class="t" data-act="bill" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><small>${x.src?'<span class="tag">From '+x.src+'</span> ':''}${esc(x.cat||'Other')} · ${x.due?fmt(x.due,{day:'numeric',month:'short',year:'numeric'}):'No date'}${!x.paid&&x.due&&x.due<d?' · <span style="color:var(--warn)">overdue</span>':''}</small>${bnote(x)}</button><span class="amt">${amt(x)}</span><button class="btn s ${x.paid?'':'a'}" data-act="paid" data-id="${esc(x.id)}">${x.paid?'Paid ✓':'Mark paid'}</button></div>`;
+  const rrow=x=>`<div class="br ${x.paidOn?'pd':''}"><button class="t" data-act="bill" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><small>${x.paidOn?'<b class="ok">Paid '+fmt(x.paidOn,{day:'numeric',month:'short'})+'</b> · ':''}${REP[x.repeat]}${x.shift?' (or working day '+x.shift+')':''} · ${x.next?'next '+fmt(x.next,{weekday:'short',day:'numeric',month:'short'}):'ended'} · ${esc(x.cat||'Other')}</small>${bnote(x)}</button><span class="amt">${amt(x)}</span><span></span></div>`;
+  const groups={};[...un,...one.filter(x=>x.paid&&String(x.due||'').startsWith(ym))].sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9'))).forEach(x=>{const k=x.due?x.due.slice(0,7):'none';(groups[k]=groups[k]||[]).push(x)});
   return `<div class="head"><h2>Bills & pay days</h2><button class="btn p" data-act="addBill">+ Add bill</button></div>
-  <div class="tiles"><div class="tile k"><span>Regular bills a month</span><b>${money(pm)}</b></div><div class="tile"><span>Going out next 30 days</span><b>${money(sum(up.map(x=>x[1])))}</b></div><div class="tile"><span>One-offs to pay</span><b>${money(sum(un))}</b></div><div class="tile"><span>Overdue</span><b style="color:${od.length?'var(--warn)':'inherit'}">${od.length}</b></div></div>
+  <div class="tiles"><div class="tile k"><span>Regular bills a month</span><b>${pm}</b></div><button class="tile tl" data-act="tab" data-v="spend"><span>Left to pay in ${fmt(d,{month:'long'})}</span><b>${me.text}</b><small>By account ›</small></button><div class="tile"><span>One-offs to pay</span><b>${sum(un)}</b></div><div class="tile"><span>Overdue</span><b style="color:${od.length?'var(--warn)':'inherit'}">${od.length}</b></div></div>
   <div class="grid"><section class="card"><h3>Pay days<span class="sp"></span><button class="btn s" data-act="tab" data-v="setup">Edit rules</button></h3>${pays.map(([p,x])=>`<div class="mn pay"><i>£</i>${esc(p.name)} · ${fmt(x,{weekday:'short',day:'numeric',month:'short'})}<span>${x===d?'today':Math.round((pd(x)-pd(d))/864e5)+' days'}</span></div><p class="mute" style="margin:-2px 0 10px 4px;font-size:13px">Paid ${esc(ruleText(p.pay))}</p>`).join('')||'<p class="empty">No pay-day rules yet. Set them on each adult in the Family tab.</p>'}</section>
   <section class="card"><h3>Regular payments</h3>${rec.map(rrow).join('')||'<p class="empty">Add direct debits and standing orders: mortgage, council tax, energy, phones, subscriptions.</p>'}${rec.length?`<p class="mute" style="margin:10px 0 0;font-size:14px">Weekly, 4-weekly, quarterly and yearly amounts are converted to a monthly average for the total.</p>`:''}</section></div>
-  <div class="card" style="margin-top:16px"><h3>One-off bills</h3>${Object.keys(groups).length?Object.entries(groups).map(([k,a])=>`<div class="mh"><span>${k==='none'?'No due date':fmt(k+'-01',{month:'long',year:'numeric'})}</span><span>${money(sum(a))}</span></div>${a.map(row).join('')}`).join(''):'<p class="empty">No unpaid one-offs. Add things like boiler service, MOT, roof repair.</p>'}
+  <div class="card" style="margin-top:16px"><h3>One-off bills</h3>${Object.keys(groups).length?Object.entries(groups).map(([k,a])=>`<div class="mh"><span>${k==='none'?'No due date':fmt(k+'-01',{month:'long',year:'numeric'})}</span><span>${sum(a.filter(x=>!x.paid))}${a.some(x=>x.paid)?' to pay':''}</span></div>${a.map(row).join('')}`).join(''):'<p class="empty">No unpaid one-offs. Add things like boiler service, MOT, roof repair.</p>'}
   ${one.some(x=>x.paid)?`<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Paid (${one.filter(x=>x.paid).length})</summary>${one.filter(x=>x.paid).reverse().map(row).join('')}</details>`:''}</div>`}
 
 function wsum(w){if(!w||!w.w1)return 'Not set yet';const f=k=>k.map((x,i)=>x&&x.on?DAYS[i]:null).filter(Boolean).join(', ')||'no days';
@@ -475,7 +506,7 @@ function vHome(){const d=today(),h=new Date().getHours(),evs=evOn(d),ch=choresOn
    tasks:ch.length?(left?left+' of '+ch.length+' left today':'All done today'):'None today',
    meals:m&&m.meal?'Tonight: '+esc(m.meal):'Tonight not decided',
    shopping:sh?sh+' item'+(sh>1?'s':'')+' to buy':'List is empty',
-   bills:odb?odb+' overdue one-off bill'+(odb>1?'s':'')+' to pay':pays.length?esc(pays[0][0].name)+' paid '+(pays[0][1]===d?'today':'in '+Math.round((pd(pays[0][1])-pd(d))/864e5)+' days'):up.length?money(sum)+' due in 30 days':'Bills and pay days',
+   bills:odb?odb+' overdue one-off bill'+(odb>1?'s':'')+' to pay':pays.length?esc(pays[0][0].name)+' paid '+(pays[0][1]===d?'today':'in '+Math.round((pd(pays[0][1])-pd(d))/864e5)+' days'):up.length?monthLeft(d).text+' left to pay this month':'Bills and pay days',
    setup:'Family, pay days, work, routines'};
   const badge={plan:tp,shopping:sh,tasks:left};
   return `<p style="margin:0 0 6px;font-weight:700;color:var(--mute)">Your family's week, together</p><h2 class="hg">${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}</h2><p class="mute" style="margin:0;font-size:17px">${fmt(d,{weekday:'long',day:'numeric',month:'long'})}${payOn(d).length?' · <b style="color:var(--ink)">Pay day for '+payOn(d).map(p=>esc(p.name)).join(' & ')+'</b>':''}</p>
@@ -483,7 +514,7 @@ function vHome(){const d=today(),h=new Date().getHours(),evs=evOn(d),ch=choresOn
 function render(force){const a=document.activeElement;
   if(!force&&a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'){pending=true;return}
   pending=false;
-  const V={home:vHome,today:vToday,calendar:vCal,plan:vPlan,tasks:vTasks,meals:vMeals,shopping:vShop,bills:vBills,setup:vSetup};
+  const V={home:vHome,today:vToday,calendar:vCal,plan:vPlan,tasks:vTasks,meals:vMeals,shopping:vShop,bills:vBills,spend:vSpend,setup:vSetup};
   $('#view').innerHTML=V[view]();
   $('#homeBtn').hidden=view==='home';$('#ttl').style.visibility=view==='home'?'visible':'hidden';$('#ttl').style.width=view==='home'?'':'0'}
 $('#view').addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},50));
@@ -534,14 +565,20 @@ function openChore(id){const c=id?{...S.chores[id]}:{freq:'weekly',days:[],ancho
 function openBill(id){const b=id?{...S.bills[id]}:{cat:'Home repairs',repeat:'none'};
   const f=modal(`<h2>${id?'Edit':'New'} bill</h2><label>What for<input name="title" required value="${esc(b.title||'')}" placeholder="e.g. Council tax, Car MOT, Netflix"></label>
   <label>How often<select name="repeat">${Object.entries(REP).map(([k,l])=>opt(k,k==='none'?'One-off':l+' (direct debit / standing order)',(b.repeat||'none')===k)).join('')}</select></label>
-  <div class="row2"><label>Amount (£)<input name="amount" type="number" step="0.01" min="0" inputmode="decimal" required value="${esc(b.amount??'')}"></label><label><span id="dl">Due</span><input type="date" name="due" value="${esc(b.due||'')}"></label></div>
+  <label class="chk"><input type="checkbox" name="variable" ${b.variable?'checked':''}>Variable amount (changes each time)</label>
+  <div class="row2" id="vr"><label>Lowest (£)<input name="min" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(b.min||'')}" placeholder="optional"></label><label>Highest (£)<input name="max" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(b.max||'')}" placeholder="optional"></label></div>
+  <div class="row2"><label id="al">Amount (£)<input name="amount" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(b.amount??'')}"></label><label><span id="dl">Due</span><input type="date" name="due" value="${esc(b.due||'')}"></label></div>
   <label id="ul">Ends (optional)<input type="date" name="until" value="${esc(b.until||'')}"></label>
+  <label>If it falls on a weekend or bank holiday<select name="shift">${[['','Always on this date'],['before','Take it the working day before'],['after','Take it the working day after']].map(([v,l])=>opt(v,l,(b.shift||'')===v)).join('')}</select></label>
   <label>Category<select name="cat">${BCATS.map(x=>opt(x,x,b.cat===x)).join('')}</select></label>
+  <fieldset><legend>Paid from</legend><div class="seg">${[['','Not set'],...adults().map(a=>[a.id,a.name+"'s account"]),['joint','Joint account']].map(([v,l])=>`<label><input type="radio" name="acct" value="${esc(v)}" ${(b.acct||'')===v?'checked':''}>${esc(l)}</label>`).join('')}</div></fieldset>
   <label>Notes<input name="notes" value="${esc(b.notes||'')}" placeholder="Account, reference, provider…"></label>
   <label class="chk" id="pl"><input type="checkbox" name="paid" ${b.paid?'checked':''}>Already paid</label>${acts('bills',id)}`,f=>{const e=f.elements,r=e.repeat.value;
     if(r!=='none'&&!e.due.value){toast('Add the next payment date');return false}
-    put('bills',id||uid(),{title:e.title.value.trim(),amount:+e.amount.value||0,due:e.due.value,cat:e.cat.value,notes:e.notes.value.trim(),repeat:r,until:r==='none'?'':e.until.value,paid:r==='none'&&e.paid.checked})});
-  const sync=()=>{const r=f.elements.repeat.value!=='none';$('#dl').textContent=r?'Next payment date':'Due';$('#ul').hidden=!r;$('#pl').hidden=r};f.addEventListener('change',sync);sync()}
+    const v=e.variable.checked;if(!v&&e.amount.value===''){toast('Add the amount, or tick Variable amount');return false}
+    let lo=+e.min.value||0,hi=+e.max.value||0;if(lo&&hi&&lo>hi)[lo,hi]=[hi,lo];
+    put('bills',id||uid(),{title:e.title.value.trim(),amount:v?0:+e.amount.value||0,variable:v,min:v?lo:0,max:v?hi:0,acct:e.acct?e.acct.value:'',due:e.due.value,cat:e.cat.value,notes:e.notes.value.trim(),repeat:r,until:r==='none'?'':e.until.value,shift:e.shift.value,paid:r==='none'&&e.paid.checked})});
+  const sync=()=>{const v=f.elements.variable.checked;$('#vr').hidden=!v;$('#al').hidden=v;const r=f.elements.repeat.value!=='none';$('#dl').textContent=r?'Next payment date':'Due';$('#ul').hidden=!r;$('#pl').hidden=r};f.addEventListener('change',sync);sync()}
 
 function readPay(f){const e=f.elements,t=e.ptype.value;if(!t||e.kind.value!=='adult')return null;
   return{type:t,day:Math.min(31,Math.max(1,+e.pday.value||1)),n:e.pn.value,wd:+e.pwd.value,every:+e.pevery.value,start:e.pstart.value,adjust:e.padj.value}}
