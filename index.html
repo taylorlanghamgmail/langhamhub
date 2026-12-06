@@ -361,10 +361,11 @@ const rng=(a,b)=>Math.abs(a-b)<0.005?money(a):money(a)+' – '+money(b);
 const amt=b=>b.variable?(blo(b)||bhi(b)?rng(blo(b),bhi(b)):'Variable'):money(b.amount);
 const sumR=a=>[a.reduce((t,x)=>t+blo(x),0),a.reduce((t,x)=>t+bhi(x),0),a.filter(x=>x.variable&&!blo(x)&&!bhi(x)).length],rtx=r=>(r[2]&&!r[0]&&!r[1]?'Variable':rng(r[0],r[1])+(r[2]?' + variable':''));
 function monthEnd(d){const x=pd(d);return ds(new Date(x.getFullYear(),x.getMonth()+1,0))}
+function monthOcc(b,d){const ms=d.slice(0,8)+'01',end=monthEnd(d),o=[];for(let x=ms;x<=end;x=addD(x,1))if(nomOn(b,x))o.push([x,b.shift==='before'||b.shift==='after'?adj(x,b.shift):x]);return o}
 function monthItems(d){const end=monthEnd(d),n=Math.round((pd(end)-pd(d))/864e5);
-  const rec=n>0?upcoming(addD(d,1),n-1).filter(y=>recurring(y[1])):[],one=allBills().filter(b=>!recurring(b)&&!b.paid&&b.due&&b.due<=end).map(b=>[b.due,b]);
+  const rec=[];allBills().filter(recurring).forEach(b=>monthOcc(b,d).forEach(([x,a])=>{if(a>=d)rec.push([a,b])}));const one=allBills().filter(b=>!recurring(b)&&!b.paid&&b.due&&b.due<=end).map(b=>[b.shift==='before'||b.shift==='after'?adj(b.due,b.shift):b.due,b]);void n;
   return [...rec,...one].sort((a,b)=>a[0].localeCompare(b[0]))}
-function monthPaid(d){const ms=d.slice(0,8)+'01',o=[];for(let x=ms;x<=d;x=addD(x,1))allBills().forEach(b=>{if(recurring(b)&&billOn(b,x))o.push([x,b])});
+function monthPaid(d){const o=[];allBills().filter(recurring).forEach(b=>monthOcc(b,d).forEach(([x,a])=>{if(a<d)o.push([a,b])}));
   allBills().forEach(b=>{if(!recurring(b)&&b.paid&&String(b.due||'').startsWith(d.slice(0,7)))o.push([b.due,b])});return o}
 function monthLeft(d){const r=sumR(monthItems(d).map(y=>y[1]));return {total:r[0],hi:r[1],text:rtx(r)}}
 function vSpend(){const d=today(),it=monthItems(d),pdn=monthPaid(d),mon=fmt(d,{month:'long'});
@@ -372,9 +373,9 @@ function vSpend(){const d=today(),it=monthItems(d),pdn=monthPaid(d),mon=fmt(d,{m
   const grp=k=>it.filter(y=>(y[1].acct||'')===k||(k===''&&y[1].acct&&y[1].acct!=='joint'&&!S.people[y[1].acct])),gp=k=>pdn.filter(y=>(y[1].acct||'')===k);
   const cards=keys.filter(k=>k!==''||grp('').length||gp('').length).map(k=>{const a=grp(k),pp=gp(k);
     return `<section class="card"><h3>${esc(name(k))}</h3><div class="tally" style="grid-template-columns:1fr"><b style="font-size:clamp(26px,7vw,34px)">${rtx(sumR(a.map(y=>y[1])))}</b><span>left to go out by ${fmt(monthEnd(d),{day:'numeric',month:'short'})}${pp.length?' · '+rtx(sumR(pp.map(y=>y[1])))+' already gone out':''}</span></div>
-    ${a.map(([x,b])=>`<div class="mn ${x<d?'od':''}"><i>£</i><div class="mt">${esc(b.title)} · ${x<d?'overdue':x===addD(d,1)?'tomorrow':fmt(x,{weekday:'short',day:'numeric'})}${b.notes?`<small class="bn">${esc(b.notes)}</small>`:''}</div><span>${amt(b)}</span></div>`).join('')||'<p class="empty">Nothing else due this month.</p>'}</section>`}).join('');
+    ${a.map(([x,b])=>`<div class="mn ${x<d?'od':''}"><i>£</i><div class="mt">${esc(b.title)} · ${x<d?'overdue':x===d?'today':x===addD(d,1)?'tomorrow':fmt(x,x.slice(0,7)===d.slice(0,7)?{weekday:'short',day:'numeric'}:{weekday:'short',day:'numeric',month:'short'})}${b.notes?`<small class="bn">${esc(b.notes)}</small>`:''}</div><span>${amt(b)}</span></div>`).join('')||'<p class="empty">Nothing else due this month.</p>'}</section>`}).join('');
   return `<div class="head"><button class="btn" data-act="tab" data-v="bills">‹ Bills</button><h2>Left to pay in ${mon}</h2></div>
-  <p class="mute" style="margin:-6px 0 16px">Everything still to go out of each account before the end of ${mon}, including unpaid one-offs. Bills due today count as gone out. Updates as bills are paid and resets on the 1st.</p>
+  <p class="mute" style="margin:-6px 0 16px">Everything still to go out of each account before the end of ${mon}, including unpaid one-offs. Anything due today still counts as left to pay until tomorrow. Updates as bills are paid and resets on the 1st.</p>
   <div class="tiles"><div class="tile k"><span>All accounts</span><b>${rtx(sumR(it.map(y=>y[1])))}</b></div><div class="tile"><span>Already gone out in ${mon}</span><b>${rtx(sumR(pdn.map(y=>y[1])))}</b></div></div>
   <div class="grid">${cards}</div>`}
 function upcoming(from,days){const o=[];for(let i=0;i<=days;i++){const d=addD(from,i);billsOn(d).forEach(b=>o.push([d,b]))}return o}
@@ -462,7 +463,7 @@ function vShop(){const it=list('shop').sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a
   ${it.map(s=>`<div class="si ${s.done?'on':''}"><label><input type="checkbox" data-shop="${esc(s.id)}" ${s.done?'checked':''}><span>${esc(s.name)}${s.from?` <small>for ${esc(s.from)}</small>`:''}</span></label><button class="x" data-act="shopDel" data-id="${esc(s.id)}" aria-label="Remove ${esc(s.name)}">×</button></div>`).join('')||'<p class="empty">Nothing on the list.</p>'}</div>`}
 
 function vBills(){const d=today(),all=allBills(),sum=a=>rtx(sumR(a));
-  const ms=d.slice(0,8)+'01',ym=d.slice(0,7),paidOn=b=>{let r='';for(let x=ms;x<=d;x=addD(x,1))if(billOn(b,x))r=x;return r};
+  const ms=d.slice(0,8)+'01',ym=d.slice(0,7),paidOn=b=>{let r='';monthOcc(b,d).forEach(([x,a])=>{if(a<d)r=a});return r};
   const rec=all.filter(recurring).map(b=>({...b,next:nextBill(b,addD(d,1)),paidOn:paidOn(b)})).sort((a,b)=>String(a.next||'9').localeCompare(String(b.next||'9')));
   const one=all.filter(b=>!recurring(b)).sort((x,y)=>String(x.due||'9').localeCompare(String(y.due||'9')));
   const un=one.filter(x=>!x.paid),od=un.filter(x=>x.due&&x.due<d),yr=one.filter(x=>x.paid&&String(x.due||'').startsWith(d.slice(0,4)));
