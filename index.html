@@ -49,6 +49,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nt svg{width:34px;height:34px;margin-bottom:auto}
 .nt b{font:700 21px/1.1 Outfit,sans-serif}
 .nt small{font-size:14px;line-height:1.3;opacity:.95;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nt.cal{grid-column:span 2;min-height:0}.nt.cal svg{margin-bottom:6px}.nt.set{grid-column:span 2;min-height:0;flex-direction:row;align-items:center;gap:12px}.nt.set svg{margin:0}.nt.set small{margin-left:auto;text-align:right}
+@media(min-width:760px){.nt.set{grid-column:span 4}}
+.nx{width:100%;display:grid;gap:6px;margin-top:6px}
+.nr{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:8px;align-items:center;background:rgba(255,255,255,.15);border-radius:10px;padding:7px 9px;font-size:14px;line-height:1.25}
+.nr b{font:700 13.5px/1.2 Outfit,sans-serif}.nr b i{display:block;font-style:normal;font-weight:500;opacity:.9}
+.nr>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.nr .ci{color:#fff;width:15px;height:15px;margin-right:4px}
+.nr .nw{display:flex}.nr .av{width:25px;height:25px;font-size:12px;border:2px solid #fff;margin-left:-5px}.nr .av:first-child{margin-left:0}
 .nt .n.w{background:transparent;padding:0;width:34px;height:34px;min-width:0}.nt .n.w svg{width:34px;height:34px;margin:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
 .nt .n{position:absolute;top:12px;right:12px;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:#fff;color:#2a1730;font-weight:700;display:grid;place-items:center;font-size:14px}
 .tabs{max-width:1240px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:10px max(4vw,14px) 0;scrollbar-width:none}
@@ -501,11 +508,14 @@ const IC={today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9
  setup:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'};
 const NAV=[['today','Today','#a85a12'],['calendar','Calendar','#2f5d9c'],['plan','To plan','#a8417f'],['tasks','Tasks','#1f7a70'],['meals','Meals','#b8343f'],['shopping','Shopping','#4a40b8'],['bills','Bills & pay','#6e5426'],['setup','Settings','#4b4f58']];
 function vHome(){const d=today(),h=new Date().getHours(),evs=evOn(d),ch=choresOn(d),left=ch.filter(c=>!isDone(c.id,d)).length,m=S.meals[d],tp=toPlan().length,sh=list('shop').filter(x=>!x.done).length;
-  let nxt=null;for(let i=1;i<=30&&!nxt;i++){const x=addD(d,i),e=evOn(x).filter(e=>!e.virt||e.virt==='bh')[0];if(e)nxt=[x,e]}
+  const nowT=pad(new Date().getHours())+':'+pad(new Date().getMinutes()),nx=[];
+  for(let i=0;i<=90&&nx.length<3;i++){const x=addD(d,i);evOn(x).filter(e=>(!e.virt||e.virt==='bh')&&(i>0||e.allDay||!e.start||(e.endTime||e.start)>=nowT)).forEach(e=>{if(nx.length<3)nx.push([x,e])})}
+  const nxHtml=nx.length?`<div class="nx">${nx.map(([x,e])=>{const ps=(e.people||[]).filter(i=>S.people[i]).map(i=>({id:i,...S.people[i]}));
+    return `<div class="nr"><b>${x===d?'Today':x===addD(d,1)?'Tomorrow':fmt(x,{weekday:'short',day:'numeric',month:'short'})}${!e.allDay&&e.start?`<i>${esc(e.start)}</i>`:''}</b><span>${cic(e.cat)}${esc(e.title)}</span><span class="nw">${ps.map(avatar).join('')}</span></div>`}).join('')}</div>`:'';
   const pays=adults().filter(p=>p.pay&&p.pay.type).map(p=>[p,nextPays(p.pay,d,1)[0]]).filter(x=>x[1]).sort((a,b)=>a[1].localeCompare(b[1]));
   const up=upcoming(d,30),sum=up.reduce((t,x)=>t+(+x[1].amount||0),0),odb=allBills().filter(b=>!recurring(b)&&!b.paid&&b.due&&b.due<d).length;
   const sub={today:evs.length?evs.length+' thing'+(evs.length>1?'s':'')+' on today':'Nothing booked today',
-   calendar:nxt?'Next: '+esc(nxt[1].title)+', '+fmt(nxt[0],{weekday:'short',day:'numeric'}):'Nothing in the next month',
+   calendar:nx.length?'Coming up next':'Nothing booked in the next 3 months',
    plan:tp?tp+' need a date, time or people':'All planned',
    tasks:ch.length?(left?left+' of '+ch.length+' left today':'All done today'):'None today',
    meals:m&&m.meal?'Tonight: '+esc(m.meal):'Tonight not decided',
@@ -514,7 +524,7 @@ function vHome(){const d=today(),h=new Date().getHours(),evs=evOn(d),ch=choresOn
    setup:'Family, pay days, work, routines'};
   const badge={plan:tp,shopping:sh,tasks:left};
   return `<p style="margin:0 0 6px;font-weight:700;color:var(--mute)">Your family's week, together</p><h2 class="hg">${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}</h2><p class="mute" style="margin:0;font-size:17px">${fmt(d,{weekday:'long',day:'numeric',month:'long'})}${payOn(d).length?' · <b style="color:var(--ink)">Pay day for '+payOn(d).map(p=>esc(p.name)).join(' & ')+'</b>':''}</p>
-  <nav class="tiles2" aria-label="Sections">${NAV.map(([k,l,c])=>`<button class="nt" style="--c:${c}" data-act="tab" data-v="${k}">${k==='bills'&&odb?`<span class="n w" title="Overdue bill" aria-label="${odb} overdue"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 22 20H2z" fill="#f2a516" stroke="#2a1730" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v5" stroke="#2a1730" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="#2a1730"/></svg></span>`:badge[k]?`<span class="n">${badge[k]}</span>`:''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg><b>${l}</b><small>${sub[k]}</small></button>`).join('')}</nav>`}
+  <nav class="tiles2" aria-label="Sections">${[NAV[1],NAV[0],...NAV.slice(2)].map(([k,l,c])=>`<button class="nt ${k==='calendar'?'cal':k==='setup'?'set':''}" style="--c:${c}" data-act="tab" data-v="${k}">${k==='bills'&&odb?`<span class="n w" title="Overdue bill" aria-label="${odb} overdue"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 22 20H2z" fill="#f2a516" stroke="#2a1730" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v5" stroke="#2a1730" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="#2a1730"/></svg></span>`:badge[k]?`<span class="n">${badge[k]}</span>`:''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg><b>${l}</b><small>${sub[k]}</small>${k==='calendar'?nxHtml:''}</button>`).join('')}</nav>`}
 function render(force){const a=document.activeElement;
   if(!force&&a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'){pending=true;return}
   pending=false;
