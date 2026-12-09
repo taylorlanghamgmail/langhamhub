@@ -614,7 +614,15 @@ function pdfBytes(blocks){const W=595,H=842,M=46,LW=W-2*M,pages=[];let ops=[],y=
   const pe=t=>t.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
   const wrap=(t,size,w,b)=>{const max=Math.max(10,Math.floor(w/(size*(b?0.56:0.5)))),out=[];t.split('\n').forEach(par=>{let line='';par.split(' ').forEach(word=>{if((line+' '+word).trim().length>max&&line){out.push(line);line=word}else line=line?line+' '+word:word});out.push(line)});return out};
   const np=()=>{pages.push(ops);ops=[];y=H-M};
-  blocks.forEach(bk=>{if(bk.rule){if(y<M+40)np();else{y-=8;ops.push(`0.82 0.8 0.9 RG 0.6 w ${M} ${y.toFixed(1)} m ${W-M} ${y.toFixed(1)} l S`);y-=4}return}
+  blocks.forEach(bk=>{if(bk.cols){const n=bk.cols.length,cw=LW/n,pad=5,sz=bk.s||8.5,hh=sz*2;
+      const cells=bk.cols.map(col=>{const out=[];col.forEach(ln=>{const s2=ln.s||sz;wrap(enc(ln.t),s2,cw-2*pad,ln.b).forEach((w,q)=>out.push({t:w,s:s2,b:ln.b,c:ln.c,gap:q?0:(ln.gap||0)}))});return out});
+      const ch=Math.max(sz*1.32,...cells.map(c=>c.reduce((h,l)=>h+l.s*1.3+l.gap,0))),H2=hh+ch+pad*2;y-=(bk.sp||0);if(y-H2<M&&H2<H-2*M)np();
+      const top=y,bot=top-H2;ops.push(`0.94 0.93 0.98 rg ${M} ${(top-hh).toFixed(1)} ${LW} ${hh.toFixed(1)} re f`);
+      bk.head.forEach((h,i)=>ops.push(`BT /F2 ${sz+0.5} Tf 0.36 0.23 0.55 rg ${(M+i*cw+pad).toFixed(1)} ${(top-hh+sz*0.62).toFixed(1)} Td (${pe(enc(h))}) Tj ET`));
+      cells.forEach((c,i)=>{let yy=top-hh-pad;c.forEach(l=>{yy-=l.s*1.3+l.gap;ops.push(`BT /${l.b?'F2':'F1'} ${l.s} Tf ${(l.c||[0.09,0.08,0.15]).join(' ')} rg ${(M+i*cw+pad).toFixed(1)} ${(yy+l.s*0.25).toFixed(1)} Td (${pe(l.t)}) Tj ET`)})});
+      ops.push(`0.8 0.78 0.88 RG 0.6 w ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re S ${M} ${(top-hh).toFixed(1)} m ${M+LW} ${(top-hh).toFixed(1)} l S`);
+      for(let i=1;i<n;i++)ops.push(`${(M+i*cw).toFixed(1)} ${bot.toFixed(1)} m ${(M+i*cw).toFixed(1)} ${top.toFixed(1)} l S`);y=bot-2;return}
+    if(bk.rule){if(y<M+40)np();else{y-=8;ops.push(`0.82 0.8 0.9 RG 0.6 w ${M} ${y.toFixed(1)} m ${W-M} ${y.toFixed(1)} l S`);y-=4}return}
     const sz=bk.s||10,ind=bk.ind||0,c=bk.c||[0.09,0.08,0.15],lines=wrap(enc(bk.t),sz,LW-ind,bk.b);y-=(bk.sp||0);
     if(bk.keep&&y-sz*1.3*(lines.length+2)<M)np();
     lines.forEach(l=>{if(y-sz*1.3<M)np();y-=sz*1.3;ops.push(`BT /${bk.b?'F2':'F1'} ${sz} Tf ${c.join(' ')} rg ${M+ind} ${y.toFixed(1)} Td (${pe(l)}) Tj ET`)})});
@@ -642,17 +650,22 @@ function diaryPdf(kind){normDiary();const w=dWho(),p=S.people[w]||{},d=diaryDay,
   B.push({t:'Allergens eaten (times ticked in a part of the day): '+(Object.keys(cnt).length?ALG.filter(a=>cnt[a]).map(a=>a+' x'+cnt[a]).join(', '):'none ticked'),s:10,sp:3});
   if(!logged.length)B.push({t:'Nothing was logged in this period.',s:10,c:G,sp:6});
   else if(kind==='month'&&logged.length<days.length)B.push({t:'Days with nothing logged are left out.',s:9,c:G,sp:3});
-  (kind==='week'?days:logged).forEach(x=>{const o=S.diary[dId(w,x)]||{meals:{}};B.push({rule:1});B.push({t:fmt(x,{weekday:'long',day:'numeric',month:'long'}),s:13,b:1,sp:4,keep:1});
-    if(!has(x)){B.push({t:'Nothing logged.',s:10,c:G,sp:2});return}
-    const sy=o.sym||{};if(sy.on){B.push({t:'SYMPTOMS: '+((sy.types||[]).join(', ')||'recorded')+(sy.note?'  -  '+sy.note:''),s:10.5,b:1,c:RD,sp:5});
+  (kind==='week'?days:logged).forEach(x=>{const o=S.diary[dId(w,x)]||{meals:{}},dn=fmt(x,{weekday:'long',day:'numeric',month:'long'});B.push({rule:1});
+    if(!has(x)){B.push({t:dn+'  -  nothing logged',s:10,c:G,sp:0});return}
+    B.push({t:dn,s:12,b:1,sp:2,keep:1});
+    const sy=o.sym||{};if(sy.on){B.push({t:'SYMPTOMS: '+((sy.types||[]).join(', ')||'recorded')+(sy.note?'  -  '+sy.note:''),s:9.5,b:1,c:RD,sp:3});
       const seen={};for(let i=0;i<=7;i++){const yy=S.diary[dId(w,addD(x,-i))];if(yy)MEALS.forEach(([k,l])=>partAlg((yy.meals||{})[k]).forEach(a=>(seen[a]=seen[a]||[]).push([i,(i===0?'same day':i===1?'1 day before':i+' days before')+' ('+l.toLowerCase()+')'])))}
       const r=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]<=3)),ol=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]>=4)),ln=(a,f)=>a+': '+seen[a].filter(f).map(v=>v[1]).join(', ');
-      B.push({t:'Possible causes, eaten in the 3 days before: '+(r.length?r.map(a=>ln(a,v=>v[0]<=3)).join('; '):'none'),s:9.5,c:RD,ind:12,sp:2});
-      B.push({t:'Eaten 4 to 7 days before: '+(ol.length?ol.map(a=>ln(a,v=>v[0]>=4)).join('; '):'none'),s:9.5,c:RD,ind:12,sp:1})}
-    MEALS.forEach(([k,l])=>{const m=(o.meals||{})[k]||{},it=m.items||[],al=partAlg(m);if(!it.length&&!al.length)return;B.push({t:l,s:11,b:1,sp:6,keep:1});
-      [...it].sort((x,y)=>tKey(x).localeCompare(tKey(y))).forEach(e=>B.push({t:(e.time&&e.tq!=='unknown'?(e.tq==='approx'?'~':'')+e.time+'   ':'Time unknown   ')+e.t+'  ('+porL(e).toLowerCase()+')'+((e.alg||[]).length?'   ['+(e.alg||[]).map(a=>AMAP[a]||a).join(', ')+']':''),s:10,ind:12,sp:1}));
-      if(al.length)B.push({t:'Allergens: '+al.join(', '),s:9.5,c:RD,ind:12,sp:2})});
-    if(o.notes)B.push({t:'Notes: '+o.notes,s:10,c:G,sp:6})});
+      B.push({t:'Possible causes (3 days before): '+(r.length?r.map(a=>ln(a,v=>v[0]<=3)).join('; '):'none'),s:8.5,c:RD,ind:10,sp:1});
+      if(ol.length)B.push({t:'Also eaten 4 to 7 days before: '+ol.map(a=>ln(a,v=>v[0]>=4)).join('; '),s:8.5,c:RD,ind:10,sp:0})}
+    const cols=MEALS.map(([k])=>{const m=(o.meals||{})[k]||{},it=[...(m.items||[])].sort((p1,p2)=>tKey(p1).localeCompare(tKey(p2))),al=partAlg(m),old=(m.alg||[]).map(a=>AMAP[a]||a),out=[];
+      it.forEach((e,n)=>{const kn=e.time&&e.tq!=='unknown';out.push({t:(kn?(e.tq==='approx'?'~':'')+e.time+'  ':'')+e.t,b:1,gap:n?5:0});
+        out.push({t:porL(e)+(kn?'':' \xb7 time unknown'),c:G,s:7.6});const ia=(e.alg||[]).map(a=>AMAP[a]||a);if(ia.length)out.push({t:ia.join(', '),c:RD,s:7.6})});
+      if(old.length)out.push({t:'Also ticked: '+old.join(', '),c:RD,s:7.6,gap:it.length?5:0});
+      if(it.length>1&&al.length)out.push({t:'All: '+al.join(', '),c:RD,s:7.6,b:1,gap:5});
+      if(!out.length)out.push({t:'-',c:G});return out});
+    if(cols.some(c=>!(c.length===1&&c[0].t==='-')))B.push({cols,head:MEALS.map(m=>m[1]),sp:5,s:8.5});
+    if(o.notes)B.push({t:'Notes: '+o.notes,s:8.8,c:G,sp:3})});
   const nm=(p.name||'Diary').replace(/[^\w .-]/g,'');
   return {bytes:pdfBytes(B),name:`LanghamHub food diary - ${nm} - ${kind==='week'?'week of '+fmt(from,{day:'numeric',month:'short',year:'numeric'}):fmt(from,{month:'long',year:'numeric'})}.pdf`}}
 async function saveFile(name,bytes){try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:bytes});return}}
