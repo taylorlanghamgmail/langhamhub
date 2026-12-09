@@ -612,20 +612,31 @@ const tKey=it=>it.time&&it.tq!=='unknown'?it.time:'99';const pk=k=>diaryDay+'|'+
 function pdfBytes(blocks){const W=595,H=842,M=46,LW=W-2*M,pages=[];let ops=[],y=H-M;
   const enc=t=>String(t).normalize('NFC').replace(/\r\n?/g,'\n').replace(/[‘’‚′]/g,"'").replace(/[“”„″]/g,'"').replace(/…/g,'\x85').replace(/•/g,'\x95').replace(/€/g,'\x80').replace(/™/g,'\x99').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/[  -  ]/g,' ').replace(/[\p{Extended_Pictographic}️︎‍⃣✓]/gu,'').replace(/[^\n\x20-\x7e\xa0-\xff\x80\x85\x95\x96\x97\x99]/g,'').replace(/[ \t]+$/gm,'').replace(/\n+$/,'');
   const pe=t=>t.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
-  const wrap=(t,size,w,b)=>{const max=Math.max(10,Math.floor(w/(size*(b?0.56:0.5)))),out=[];t.split('\n').forEach(par=>{let line='';par.split(' ').forEach(word=>{if((line+' '+word).trim().length>max&&line){out.push(line);line=word}else line=line?line+' '+word:word});out.push(line)});return out};
+  const wrap=(t,size,w,b)=>{const max=Math.max(8,Math.floor(w/(size*(b?0.56:0.5)))),out=[];t.split('\n').forEach(par=>{let line='';par.split(' ').forEach(word=>{if((line+' '+word).trim().length>max&&line){out.push(line);line=word}else line=line?line+' '+word:word});out.push(line)});return out};
   const np=()=>{pages.push(ops);ops=[];y=H-M};
-  blocks.forEach(bk=>{if(bk.cols){const n=bk.cols.length,cw=LW/n,pad=5,sz=bk.s||8.5,hh=sz*2;
+  const txt=(t,f,sz,c,x,yy)=>ops.push(`BT /${f} ${sz} Tf ${(c||[0.09,0.08,0.15]).join(' ')} rg ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pe(t)}) Tj ET`);
+  const lay=bk=>{
+    if(bk.rule)return {h:12,draw:()=>{y-=8;ops.push(`0.82 0.8 0.9 RG 0.6 w ${M} ${y.toFixed(1)} m ${W-M} ${y.toFixed(1)} l S`);y-=4}};
+    if(bk.t2){const lw=LW*(bk.lw||0.36),rw=LW-lw,pad=6;
+      const mk=(arr,w)=>{const out=[];arr.forEach(ln=>{const s2=ln.s||9,ind=ln.ind||0,hg=ln.hang||0;wrap(enc(ln.t),s2,w-2*pad-ind-hg,ln.b).forEach((t,q)=>out.push({t,s:s2,b:ln.b,c:ln.c,x:ind+(q?hg:0),gap:q?0:(ln.gap||0)}))});return out};
+      const Lc=mk(bk.left,lw),Rc=mk(bk.right,rw),hgt=c=>c.reduce((t,l)=>t+l.s*1.3+l.gap,0),H2=Math.max(hgt(Lc),hgt(Rc))+pad*2;
+      return {h:H2+(bk.sp||0),draw:()=>{y-=(bk.sp||0);const top=y,bot=top-H2;ops.push(`0.975 0.97 0.99 rg ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re f`);
+        [[Lc,M],[Rc,M+lw]].forEach(([c,x0])=>{let yy=top-pad;c.forEach(l=>{yy-=l.s*1.3+l.gap;txt(l.t,l.b?'F2':'F1',l.s,l.c,x0+pad+l.x,yy+l.s*0.25)})});
+        ops.push(`0.8 0.78 0.88 RG 0.6 w ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re S ${(M+lw).toFixed(1)} ${bot.toFixed(1)} m ${(M+lw).toFixed(1)} ${top.toFixed(1)} l S`);y=bot}}}
+    if(bk.row){const lw=LW*0.44,gx=M+lw+12,rw=LW-lw-12,ls=bk.ls||12,rs=bk.rs||8.6,L=wrap(enc(bk.l),ls,lw,1),Rr=bk.r?wrap(enc(bk.r),rs,rw,1):[],lh=ls*1.25,rh=rs*1.32,h=Math.max(L.length*lh,Rr.length*rh+2)+(bk.sp||0);
+      return {h,draw:()=>{y-=(bk.sp||0);const top=y;L.forEach((t,i)=>txt(t,'F2',ls,bk.lc,M,top-lh*(i+1)+2));Rr.forEach((t,i)=>txt(t,'F2',rs,bk.rc,gx,top-rh*(i+1)-(lh-rh)/2+1));y=top-h+(bk.sp||0)}}}
+    if(bk.cols){const n=bk.cols.length,cw=LW/n,pad=5,sz=bk.s||8.5,hh=sz*2;
       const cells=bk.cols.map(col=>{const out=[];col.forEach(ln=>{const s2=ln.s||sz;wrap(enc(ln.t),s2,cw-2*pad,ln.b).forEach((w,q)=>out.push({t:w,s:s2,b:ln.b,c:ln.c,gap:q?0:(ln.gap||0)}))});return out});
-      const ch=Math.max(sz*1.32,...cells.map(c=>c.reduce((h,l)=>h+l.s*1.3+l.gap,0))),H2=hh+ch+pad*2;y-=(bk.sp||0);if(y-H2<M&&H2<H-2*M)np();
-      const top=y,bot=top-H2;ops.push(`0.94 0.93 0.98 rg ${M} ${(top-hh).toFixed(1)} ${LW} ${hh.toFixed(1)} re f`);
-      bk.head.forEach((h,i)=>ops.push(`BT /F2 ${sz+0.5} Tf 0.36 0.23 0.55 rg ${(M+i*cw+pad).toFixed(1)} ${(top-hh+sz*0.62).toFixed(1)} Td (${pe(enc(h))}) Tj ET`));
-      cells.forEach((c,i)=>{let yy=top-hh-pad;c.forEach(l=>{yy-=l.s*1.3+l.gap;ops.push(`BT /${l.b?'F2':'F1'} ${l.s} Tf ${(l.c||[0.09,0.08,0.15]).join(' ')} rg ${(M+i*cw+pad).toFixed(1)} ${(yy+l.s*0.25).toFixed(1)} Td (${pe(l.t)}) Tj ET`)})});
-      ops.push(`0.8 0.78 0.88 RG 0.6 w ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re S ${M} ${(top-hh).toFixed(1)} m ${M+LW} ${(top-hh).toFixed(1)} l S`);
-      for(let i=1;i<n;i++)ops.push(`${(M+i*cw).toFixed(1)} ${bot.toFixed(1)} m ${(M+i*cw).toFixed(1)} ${top.toFixed(1)} l S`);y=bot-2;return}
-    if(bk.rule){if(y<M+40)np();else{y-=8;ops.push(`0.82 0.8 0.9 RG 0.6 w ${M} ${y.toFixed(1)} m ${W-M} ${y.toFixed(1)} l S`);y-=4}return}
-    const sz=bk.s||10,ind=bk.ind||0,c=bk.c||[0.09,0.08,0.15],lines=wrap(enc(bk.t),sz,LW-ind,bk.b);y-=(bk.sp||0);
-    if(bk.keep&&y-sz*1.3*(lines.length+2)<M)np();
-    lines.forEach(l=>{if(y-sz*1.3<M)np();y-=sz*1.3;ops.push(`BT /${bk.b?'F2':'F1'} ${sz} Tf ${c.join(' ')} rg ${M+ind} ${y.toFixed(1)} Td (${pe(l)}) Tj ET`)})});
+      const ch=Math.max(sz*1.32,...cells.map(c=>c.reduce((t,l)=>t+l.s*1.3+l.gap,0))),H2=hh+ch+pad*2;
+      return {h:H2+(bk.sp||0)+2,draw:()=>{y-=(bk.sp||0);const top=y,bot=top-H2;ops.push(`0.94 0.93 0.98 rg ${M} ${(top-hh).toFixed(1)} ${LW} ${hh.toFixed(1)} re f`);
+        bk.head.forEach((h,i)=>txt(enc(h),'F2',sz+0.5,[0.36,0.23,0.55],M+i*cw+pad,top-hh+sz*0.62));
+        cells.forEach((c,i)=>{let yy=top-hh-pad;c.forEach(l=>{yy-=l.s*1.3+l.gap;txt(l.t,l.b?'F2':'F1',l.s,l.c,M+i*cw+pad,yy+l.s*0.25)})});
+        ops.push(`0.8 0.78 0.88 RG 0.6 w ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re S ${M} ${(top-hh).toFixed(1)} m ${M+LW} ${(top-hh).toFixed(1)} l S`);
+        for(let i=1;i<n;i++)ops.push(`${(M+i*cw).toFixed(1)} ${bot.toFixed(1)} m ${(M+i*cw).toFixed(1)} ${top.toFixed(1)} l S`);y=bot-2}}}
+    const sz=bk.s||10,ind=bk.ind||0,hg=bk.hang||0,lines=wrap(enc(bk.t),sz,LW-ind-hg,bk.b),lh=sz*1.3;
+    return {h:(bk.sp||0)+lines.length*lh,draw:()=>{y-=(bk.sp||0);lines.forEach((l,q)=>{if(y-lh<M)np();y-=lh;txt(l,bk.b?'F2':'F1',sz,bk.c,M+ind+(q?hg:0),y)})}}};
+  blocks.forEach(bk=>{const Ls=bk.group?bk.group.map(lay):[lay(bk)],tot=Ls.reduce((t,L)=>t+L.h,0);
+    if(y-tot<M&&tot<=H-2*M&&y<H-M-1)np();Ls.forEach((L,i)=>{if(i===0&&bk.group&&y>=H-M-1&&bk.group[0].rule)return;if(y-L.h<M&&L.h<=H-2*M)np();L.draw()})});
   pages.push(ops);const objs=[],add=o=>{objs.push(o);return objs.length};
   const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
   const pid=add(''),kids=[];
@@ -650,22 +661,22 @@ function diaryPdf(kind){normDiary();const w=dWho(),p=S.people[w]||{},d=diaryDay,
   B.push({t:'Allergens eaten (times ticked in a part of the day): '+(Object.keys(cnt).length?ALG.filter(a=>cnt[a]).map(a=>a+' x'+cnt[a]).join(', '):'none ticked'),s:10,sp:3});
   if(!logged.length)B.push({t:'Nothing was logged in this period.',s:10,c:G,sp:6});
   else if(kind==='month'&&logged.length<days.length)B.push({t:'Days with nothing logged are left out.',s:9,c:G,sp:3});
-  (kind==='week'?days:logged).forEach(x=>{const o=S.diary[dId(w,x)]||{meals:{}},dn=fmt(x,{weekday:'long',day:'numeric',month:'long'});B.push({rule:1});
-    if(!has(x)){B.push({t:dn+'  -  nothing logged',s:10,c:G,sp:0});return}
-    B.push({t:dn,s:12,b:1,sp:2,keep:1});
-    const sy=o.sym||{};if(sy.on){B.push({t:'SYMPTOMS: '+((sy.types||[]).join(', ')||'recorded')+(sy.note?'  -  '+sy.note:''),s:9.5,b:1,c:RD,sp:3});
+  (kind==='week'?days:logged).forEach(x=>{const o=S.diary[dId(w,x)]||{meals:{}},dn=fmt(x,{weekday:'long',day:'numeric',month:'long'}),g=[{rule:1}];
+    if(!has(x)){g.push({t:dn+'  -  nothing logged',s:10,c:G});B.push({group:g});return}
+    const dayAl=ALG.filter(a=>MEALS.some(([k])=>partAlg((o.meals||{})[k]).includes(a))),Lf=[{t:dn,s:11.5,b:1}],Rt=[];
+    Rt.push(dayAl.length?{t:'Allergens eaten: '+dayAl.join(', '),s:8.6,b:1,c:RD}:{t:'No allergens ticked',s:8.6,c:G});
+    const sy=o.sym||{};if(sy.on){Lf.push({t:'SYMPTOMS: '+((sy.types||[]).join(', ')||'recorded'),s:8.6,b:1,c:RD,gap:3});if(sy.note)Lf.push({t:sy.note,s:8.3,c:RD});
       const seen={};for(let i=0;i<=7;i++){const yy=S.diary[dId(w,addD(x,-i))];if(yy)MEALS.forEach(([k,l])=>partAlg((yy.meals||{})[k]).forEach(a=>(seen[a]=seen[a]||[]).push([i,(i===0?'same day':i===1?'1 day before':i+' days before')+' ('+l.toLowerCase()+')'])))}
-      const r=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]<=3)),ol=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]>=4)),ln=(a,f)=>a+': '+seen[a].filter(f).map(v=>v[1]).join(', ');
-      B.push({t:'Possible causes (3 days before): '+(r.length?r.map(a=>ln(a,v=>v[0]<=3)).join('; '):'none'),s:8.5,c:RD,ind:10,sp:1});
-      if(ol.length)B.push({t:'Also eaten 4 to 7 days before: '+ol.map(a=>ln(a,v=>v[0]>=4)).join('; '),s:8.5,c:RD,ind:10,sp:0})}
-    const cols=MEALS.map(([k])=>{const m=(o.meals||{})[k]||{},it=[...(m.items||[])].sort((p1,p2)=>tKey(p1).localeCompare(tKey(p2))),al=partAlg(m),old=(m.alg||[]).map(a=>AMAP[a]||a),out=[];
+      const r=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]<=3)),ol=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]>=4)),ln=(a,f)=>'• '+a+': '+seen[a].filter(f).map(v=>v[1]).join(', ');
+      Rt.push({t:'Possible causes, eaten in the 3 days before:'+(r.length?'':' none'),s:8.2,b:1,c:RD,gap:4});r.forEach(a=>Rt.push({t:ln(a,v=>v[0]<=3),s:7.9,c:RD,ind:4,hang:8}));
+      if(ol.length){Rt.push({t:'Eaten 4 to 7 days before:',s:8.2,b:1,c:RD,gap:3});ol.forEach(a=>Rt.push({t:ln(a,v=>v[0]>=4),s:7.9,c:RD,ind:4,hang:8}))}}
+    g.push({t2:1,left:Lf,right:Rt,sp:4});
+    const cols=MEALS.map(([k])=>{const m=(o.meals||{})[k]||{},it=[...(m.items||[])].sort((p1,p2)=>tKey(p1).localeCompare(tKey(p2))),out=[];
       it.forEach((e,n)=>{const kn=e.time&&e.tq!=='unknown';out.push({t:(kn?(e.tq==='approx'?'~':'')+e.time+'  ':'')+e.t,b:1,gap:n?5:0});
         out.push({t:porL(e)+(kn?'':' \xb7 time unknown'),c:G,s:7.6});const ia=(e.alg||[]).map(a=>AMAP[a]||a);if(ia.length)out.push({t:ia.join(', '),c:RD,s:7.6})});
-      if(old.length)out.push({t:'Also ticked: '+old.join(', '),c:RD,s:7.6,gap:it.length?5:0});
-      if(it.length>1&&al.length)out.push({t:'All: '+al.join(', '),c:RD,s:7.6,b:1,gap:5});
       if(!out.length)out.push({t:'-',c:G});return out});
-    if(cols.some(c=>!(c.length===1&&c[0].t==='-')))B.push({cols,head:MEALS.map(m=>m[1]),sp:5,s:8.5});
-    if(o.notes)B.push({t:'Notes: '+o.notes,s:8.8,c:G,sp:3})});
+    if(cols.some(c=>!(c.length===1&&c[0].t==='-')))g.push({cols,head:MEALS.map(m=>m[1]),sp:0,s:8.5});
+    if(o.notes)g.push({t:'Notes: '+o.notes,s:8.8,c:G,sp:3});B.push({group:g})});
   const nm=(p.name||'Diary').replace(/[^\w .-]/g,'');
   return {bytes:pdfBytes(B),name:`LanghamHub food diary - ${nm} - ${kind==='week'?'week of '+fmt(from,{day:'numeric',month:'short',year:'numeric'}):fmt(from,{month:'long',year:'numeric'})}.pdf`}}
 async function saveFile(name,bytes){try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:bytes});return}}
