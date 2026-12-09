@@ -613,6 +613,7 @@ function pdfBytes(blocks){const W=595,H=842,M=46,LW=W-2*M,pages=[];let ops=[],y=
   const enc=t=>String(t).normalize('NFC').replace(/\r\n?/g,'\n').replace(/[‘’‚′]/g,"'").replace(/[“”„″]/g,'"').replace(/…/g,'\x85').replace(/•/g,'\x95').replace(/€/g,'\x80').replace(/™/g,'\x99').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/[  -  ]/g,' ').replace(/[\p{Extended_Pictographic}️︎‍⃣✓]/gu,'').replace(/[^\n\x20-\x7e\xa0-\xff\x80\x85\x95\x96\x97\x99]/g,'').replace(/[ \t]+$/gm,'').replace(/\n+$/,'');
   const pe=t=>t.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
   const wrap=(t,size,w,b)=>{const max=Math.max(8,Math.floor(w/(size*(b?0.56:0.5)))),out=[];t.split('\n').forEach(par=>{let line='';par.split(' ').forEach(word=>{if((line+' '+word).trim().length>max&&line){out.push(line);line=word}else line=line?line+' '+word:word});out.push(line)});return out};
+  const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584],tw=(t,sz)=>[...t].reduce((a,ch)=>a+(HW[ch.charCodeAt(0)-32]||556),0)*sz/1000;
   const np=()=>{pages.push(ops);ops=[];y=H-M};
   const txt=(t,f,sz,c,x,yy)=>ops.push(`BT /${f} ${sz} Tf ${(c||[0.09,0.08,0.15]).join(' ')} rg ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pe(t)}) Tj ET`);
   const lay=bk=>{
@@ -621,8 +622,8 @@ function pdfBytes(blocks){const W=595,H=842,M=46,LW=W-2*M,pages=[];let ops=[],y=
       const mk=(arr,w)=>{const out=[];arr.forEach(ln=>{const s2=ln.s||9,ind=ln.ind||0,hg=ln.hang||0;wrap(enc(ln.t),s2,w-2*pad-ind-hg,ln.b).forEach((t,q)=>out.push({t,s:s2,b:ln.b,c:ln.c,x:ind+(q?hg:0),gap:q?0:(ln.gap||0)}))});return out};
       const Lc=mk(bk.left,lw),Rc=rw>1?mk(bk.right,rw):[],hgt=c=>c.reduce((t,l)=>t+l.s*1.3+l.gap,0),H2=Math.max(hgt(Lc),hgt(Rc))+pad*2;
       return {h:H2+(bk.sp||0),draw:()=>{y-=(bk.sp||0);const top=y,bot=top-H2;ops.push(`${(bk.fill||[0.975,0.97,0.99]).join(' ')} rg ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re f`);
-        [[Lc,M],[Rc,M+lw]].forEach(([c,x0])=>{let yy=top-pad;c.forEach(l=>{yy-=l.s*1.3+l.gap;txt(l.t,l.b?'F2':'F1',l.s,l.c,x0+pad+l.x,yy+l.s*0.25)})});
-        ops.push(`0.8 0.78 0.88 RG 0.6 w ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re S`+(rw>1?` ${(M+lw).toFixed(1)} ${bot.toFixed(1)} m ${(M+lw).toFixed(1)} ${top.toFixed(1)} l S`:''));y=bot}}}
+        [[Lc,M,0],[Rc,M+lw,1]].forEach(([c,x0,r])=>{const ra=r&&bk.ra;let yy=top-pad-(ra?Math.max(0,hgt(Lc)-hgt(c)):0);c.forEach(l=>{yy-=l.s*1.3+l.gap;txt(l.t,l.b?'F2':'F1',l.s,l.c,ra?M+LW-pad-tw(l.t,l.s):x0+pad+l.x,yy+l.s*0.25+(ra&&Lc.length?(Lc[Lc.length-1].s-l.s)*0.25:0))})});
+        ops.push(`0.8 0.78 0.88 RG 0.6 w ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re S`+(rw>1&&!bk.nodiv?` ${(M+lw).toFixed(1)} ${bot.toFixed(1)} m ${(M+lw).toFixed(1)} ${top.toFixed(1)} l S`:''));y=bot}}}
     if(bk.row){const lw=LW*0.44,gx=M+lw+12,rw=LW-lw-12,ls=bk.ls||12,rs=bk.rs||8.6,L=wrap(enc(bk.l),ls,lw,1),Rr=bk.r?wrap(enc(bk.r),rs,rw,1):[],lh=ls*1.25,rh=rs*1.32,h=Math.max(L.length*lh,Rr.length*rh+2)+(bk.sp||0);
       return {h,draw:()=>{y-=(bk.sp||0);const top=y;L.forEach((t,i)=>txt(t,'F2',ls,bk.lc,M,top-lh*(i+1)+2));Rr.forEach((t,i)=>txt(t,'F2',rs,bk.rc,gx,top-rh*(i+1)-(lh-rh)/2+1));y=top-h+(bk.sp||0)}}}
     if(bk.cols){const n=bk.cols.length,cw=LW/n,pad=5,sz=bk.s||8.5,hh=sz*2;
@@ -661,9 +662,10 @@ function diaryPdf(kind){normDiary();const w=dWho(),p=S.people[w]||{},d=diaryDay,
   B.push({t:'Allergens eaten (times ticked in a part of the day): '+(Object.keys(cnt).length?ALG.filter(a=>cnt[a]).map(a=>a+' x'+cnt[a]).join(', '):'none ticked'),s:10,sp:3});
   if(!logged.length)B.push({t:'Nothing was logged in this period.',s:10,c:G,sp:6});
   else if(kind==='month'&&logged.length<days.length)B.push({t:'Days with nothing logged are left out.',s:9,c:G,sp:3});
+  const rTx=x=>list('routines').filter(r=>routineOn(r,x)&&(r.people||[]).includes(w)).sort((a,b)=>String(a.start||'').localeCompare(String(b.start||''))).map(r=>{const v=(r.ov&&r.ov[x])||{},wh=v.where||r.where;return {t:r.title+(r.start?'  '+r.start+(r.end?'-'+r.end:''):'')+(wh?'  -  '+wh:''),s:7.6,c:[0.42,0.38,0.52]}});
   (kind==='week'?days:logged).forEach(x=>{const o=S.diary[dId(w,x)]||{meals:{}},dn=fmt(x,{weekday:'long',day:'numeric',month:'long'}),g=[];
-    if(!has(x)){g.push({t2:1,left:[{t:dn+'  -  nothing logged',s:9.5,c:G}],right:[],lw:1,sp:10,fill:[0.975,0.97,0.99]});B.push({group:g});return}
-    g.push({t2:1,left:[{t:dn,s:11.5,b:1,c:[0.25,0.15,0.42]}],right:[],lw:1,sp:12,fill:[0.9,0.88,0.96]});
+    if(!has(x)){const rr=rTx(x);g.push({t2:1,left:[{t:dn+'  -  nothing logged',s:9.5,c:G}],right:rr,lw:rr.length?0.5:1,nodiv:1,ra:1,sp:10,fill:[0.975,0.97,0.99]});B.push({group:g});return}
+    const rq=rTx(x);g.push({t2:1,left:[{t:dn,s:11.5,b:1,c:[0.25,0.15,0.42]}],right:rq,lw:rq.length?0.5:1,nodiv:1,ra:1,sp:12,fill:[0.9,0.88,0.96]});
     const cols=MEALS.map(([k])=>{const m=(o.meals||{})[k]||{},it=[...(m.items||[])].sort((p1,p2)=>tKey(p1).localeCompare(tKey(p2))),out=[];
       it.forEach((e,n)=>{const kn=e.time&&e.tq!=='unknown';out.push({t:(kn?(e.tq==='approx'?'~':'')+e.time+'  ':'')+e.t,b:1,gap:n?5:0});
         out.push({t:porL(e)+(kn?'':' \xb7 time unknown'),c:G,s:7.6});const ia=(e.alg||[]).map(a=>AMAP[a]||a);if(ia.length)out.push({t:ia.join(', '),c:RD,s:7.6})});
