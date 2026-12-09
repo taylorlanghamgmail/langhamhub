@@ -653,7 +653,7 @@ function pdfBytes(blocks){const W=595,H=842,M=46,LW=W-2*M,pages=[];let ops=[],y=
 function diaryPdf(kind){normDiary();const w=dWho(),p=S.people[w]||{},d=diaryDay,from=kind==='week'?monday(d):d.slice(0,8)+'01',to=kind==='week'?addD(monday(d),6):monthEnd(d);
   const B=[],P=[0.36,0.23,0.55],RD=[0.7,0.12,0.24],G=[0.4,0.38,0.47],days=[],lf=x=>fmt(x,{weekday:'short',day:'numeric',month:'short'});
   for(let x=from;x<=to;x=addD(x,1))days.push(x);
-  const has=x=>{const o=S.diary[dId(w,x)];return !!o&&(Object.values(o.meals||{}).some(m=>m&&(((m.items||[]).length)||partAlg(m).length))||!!(o.sym&&o.sym.on)||!!o.notes)};
+  const has=x=>{const o=S.diary[dId(w,x)];return !!o&&(Object.values(o.meals||{}).some(m=>m&&(((m.items||[]).length)||partAlg(m).length))||!!(o.sym&&o.sym.on))};
   const logged=days.filter(has),cnt={},sd=[];
   days.forEach(x=>{const o=S.diary[dId(w,x)];if(!o)return;MEALS.forEach(([k])=>partAlg((o.meals||{})[k]).forEach(a=>cnt[a]=(cnt[a]||0)+1));if(o.sym&&o.sym.on)sd.push(x)});
   B.push({t:'LanghamHub food diary',s:20,b:1,c:P});
@@ -683,7 +683,7 @@ function diaryPdf(kind){normDiary();const w=dWho(),p=S.people[w]||{},d=diaryDay,
       const Rl=[{t:'Allergens eaten:',s:8.6,b:1,c:RD}];dayAl.forEach(a=>Rl.push({t:'• '+a+' ('+MEALS.filter(([k])=>partAlg((o.meals||{})[k]).includes(a)).map(m=>m[1].toLowerCase()).join(', ')+')',s:8.3,c:RD,ind:4,hang:8}));if(!dayAl.length)Rl.push({t:'None ticked',s:8.3,c:G,ind:4});
       g.push({t2:1,left:Lf,right:Rl,lw:0.64,sp:0})}
     else g.push({t2:1,left:Rt,right:[],lw:1,sp:0});
-    if(o.notes)g.push({t:'Notes: '+o.notes,s:8.8,c:G,sp:4});B.push({group:g})});
+    B.push({group:g})});
   const nm=(p.name||'Diary').replace(/[^\w .-]/g,'');
   return {bytes:pdfBytes(B),name:`LanghamHub food diary - ${nm} - ${kind==='week'?'week of '+fmt(from,{day:'numeric',month:'short',year:'numeric'}):fmt(from,{month:'long',year:'numeric'})}.pdf`}}
 async function saveFile(name,bytes){try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:bytes});return}}
@@ -716,16 +716,15 @@ function vDiary(){normDiary();const ps=dpeople(),w=dWho(),d=diaryDay;
   const symCard=`<section class="card sym ${sy.on?'on':''}" style="margin-bottom:16px"><h3>Allergy / intolerance symptoms</h3>
     <label class="chk" style="font-weight:700"><input type="checkbox" data-dsym="1" ${sy.on?'checked':''}>${esc(p.name||'')} had symptoms on this day</label>
     ${sy.on?`<div class="alg" style="margin-top:12px">${SYM.map(x=>`<button type="button" class="ab ${(sy.types||[]).includes(x)?'on':''}" data-act="dSym" data-a="${esc(x)}" aria-pressed="${(sy.types||[]).includes(x)}">${esc(x)}</button>`).join('')}</div>
-    <input class="in" data-dsymn="1" value="${esc(sy.note||'')}" placeholder="What happened and when, e.g. hives around mouth at 2pm" aria-label="Describe the symptoms" style="margin-top:12px">
+    <textarea class="in" rows="3" data-dsymn="1" placeholder="What happened and when, plus any other notes, e.g. hives around mouth at 2pm" aria-label="Describe the symptoms and any notes" style="margin-top:12px">${esc(sy.note||'')}</textarea>
     <h3 style="margin:18px 0 4px;font-size:17px">Possible causes</h3><p class="mute" style="margin:0 0 10px;font-size:13px">Allergens ticked in this diary in the 7 days up to ${fmt(d,{weekday:'short',day:'numeric',month:'short'})}.</p>
     ${recent.length||older.length?`${recent.length?`<p class="al" style="margin-top:4px">Eaten in the last 3 days</p>${recent.map(a=>crow(a,v=>v[0]<=3)).join('')}`:''}${older.length?`<p class="al">Eaten 4–7 days ago</p>${older.map(a=>crow(a,v=>v[0]>=4)).join('')}`:''}`:'<p class="empty">No allergens were ticked in the 7 days up to this day.</p>'}`:''}</section>`;
   return `<div class="head"><h2>Food diary</h2></div>
   <div class="dw" role="group" aria-label="Whose diary">${ps.map(x=>`<button data-act="dWho" data-id="${esc(x.id)}" aria-pressed="${x.id===w}">${avatar(x)}${esc(x.name)}</button>`).join('')}</div>
   <div class="head">${nav(lbl)}</div>${symCard}${addCard}${listCard}
   <div class="grid">
-  <section class="card"><h3>Notes for the day</h3><textarea class="in" rows="3" data-dnote="1" placeholder="e.g. rash after lunch, tummy ache, new food tried" aria-label="Notes for the day">${esc(o.notes||'')}</textarea></section>
   <section class="card"><h3>Allergens in the last 7 days</h3>${Object.keys(cnt).length?`<div class="alg">${ALG.filter(a=>cnt[a]).map(a=>`<span class="ab on">${esc(a)} ×${cnt[a]}</span>`).join('')}</div>`:'<p class="empty">None ticked in the last 7 days.</p>'}<p class="mute" style="font-size:13px;margin:8px 0 0">${esc(p.name||'')}, ${fmt(addD(d,-6),{day:'numeric',month:'short'})} – ${fmt(d,{day:'numeric',month:'short'})}. Counts parts of the day, not individual foods.</p></section>
-  <section class="card"><h3>Export to PDF</h3><p class="mute" style="margin:0 0 12px;font-size:14px">${esc(p.name||'')}'s diary with symptoms, possible causes, entries, allergens and notes.</p>
+  <section class="card"><h3>Export to PDF</h3><p class="mute" style="margin:0 0 12px;font-size:14px">${esc(p.name||'')}'s diary with symptoms, possible causes, foods and allergens.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" data-act="dPdf" data-k="week">Week: ${fmt(monday(d),{day:'numeric',month:'short'})} – ${fmt(addD(monday(d),6),{day:'numeric',month:'short'})}</button><button class="btn" data-act="dPdf" data-k="month">Month: ${fmt(d,{month:'long',year:'numeric'})}</button></div></section></div>`}
 function vHome(){const d=today(),h=new Date().getHours(),evs=evOn(d),ch=choresOn(d),left=ch.filter(c=>!isDone(c.id,d)).length,m=S.meals[d],tp=toPlan().length,sh=list('shop').filter(x=>!x.done).length;
   const nowT=pad(new Date().getHours())+':'+pad(new Date().getMinutes()),nx=[];
