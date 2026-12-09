@@ -69,6 +69,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dg+.dg{margin-top:14px}.dgh{display:flex;align-items:baseline;justify-content:space-between;margin:2px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}.dgh b{font:600 16px Sora,Inter,sans-serif}.dgh .mute{font-size:13px}
 .dtm2{flex:none;width:62px;font:600 14px Sora,Inter,sans-serif;padding-top:3px}.dtm2.nt2{font:500 12px Inter,sans-serif;color:var(--mute);line-height:1.2;padding-top:5px}
 .dsum{align-items:center;margin-top:4px}.dsum .mute{font-size:12.5px}
+.trow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tbtn{position:relative;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:0 14px;min-height:46px;font:700 16px Sora,Inter,sans-serif;cursor:pointer;flex:1 1 9em}
+.tbtn svg{width:22px;height:22px;flex:none;color:var(--pltx)}.tbtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0;font-size:16px}
+.tbtn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.trow .pp2{min-height:46px;padding:4px 14px;font-size:14px}.tnote{font-size:12.5px;color:var(--mute);margin:-2px 0 0}
 .pl{margin:-2px 0 8px;font-size:14px;color:var(--mute)}.pl b{color:var(--ink)}
 .pr .mv{display:flex;flex-direction:column;gap:4px;flex:none}.pr .mv .btn{min-width:40px;padding:5px 8px}.pr .mv .btn:disabled{opacity:.35;cursor:default}
 .pp2{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;min-height:32px;cursor:pointer}.pp2.on{background:var(--grad);color:#fff;border-color:transparent}
@@ -596,7 +601,9 @@ const dId=(w,d)=>w+'_'+d;
 const dGet=(w,d)=>{const x=S.diary[dId(w,d)];const o=x?JSON.parse(JSON.stringify(x)):{person:w,date:d,meals:{},notes:''};o.meals=o.meals||{};return o};
 const dSave=o=>put('diary',dId(o.person,o.date),o);
 const partAlg=m=>{if(!m)return [];const st=new Set([...(m.alg||[]),...(m.items||[]).flatMap(it=>it.alg||[])].map(a=>AMAP[a]||a));return ALG.filter(a=>st.has(a))};
-const dPend={};let dFlash='',dPartSel='';
+const dPend={};let dFlash='',dPartSel='',dApprox=false;
+const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const tmLbl=v=>v?v:'Add time';
 const TQ=[['exact','Exact time'],['approx','Approximate time'],['unknown','Time unknown']];
 const partFromTime=t=>{const h=+String(t).slice(0,2);return h<12?'morning':h<17?'afternoon':'evening'};
 const partSel=()=>dPartSel||(diaryDay===today()?partFromTime(pad(new Date().getHours())+':00'):'morning');
@@ -667,7 +674,8 @@ function vDiary(){normDiary();const ps=dpeople(),w=dWho(),d=diaryDay;
     ${mm&&mm.meal?`<div class="pl2"><span>Planned dinner: <b>${esc(mm.meal)}</b></span><button class="btn s" data-act="dDinner">+ Add to evening</button></div>`:''}
     <form id="dform1" class="dform"><input class="in" id="din" placeholder="e.g. Weetabix with milk" autocomplete="off" aria-label="Food or drink">
       <div class="seg3" role="group" aria-label="Time of day">${MEALS.map(([k,l])=>`<button type="button" data-act="dPart" data-v="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>
-      <div class="drow"><select class="in" id="dtq" aria-label="How sure of the time">${TQ.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><input class="in" type="time" id="dtm" aria-label="Time eaten"></div>
+      <div class="trow"><label class="tbtn" title="Choose the time eaten">${CLOCK}<span id="dtml">Add time</span><input type="time" id="dtm" aria-label="Time eaten"></label><button type="button" class="pp2 ${dApprox?'on':''}" data-act="dApprox" aria-pressed="${dApprox}">Approx.</button><button type="button" class="pp2" data-act="dTclr">Clear</button></div>
+      <p class="tnote">No time? Leave it and it's saved as "Unknown".</p>
       <p class="al" style="margin:2px 0 0">Allergens in this food${pend.size?` <span class="tag warn">${pend.size}</span>`:''}</p><div class="alg">${ALG.map(a=>`<button type="button" class="ab ${pend.has(a)?'on':''}" data-act="dAlg" data-a="${esc(a)}" aria-pressed="${pend.has(a)}">${esc(a)}</button>`).join('')}</div>
       <div class="drow"><select class="in" id="dkd" aria-label="Portion">${POR.map(([v,lb])=>`<option value="${v}">${lb}</option>`).join('')}</select><button class="btn p">Add</button></div></form></section>`;
   const listCard=`<section class="card" style="margin-bottom:16px"><h3>${d===today()?"Today's food":'Food eaten'}${total?` <span class="tag">${total}</span>`:''}</h3>${groups||'<p class="empty">Nothing logged for this day yet.</p>'}</section>`;
@@ -716,7 +724,7 @@ function render(force){const a=document.activeElement;
   if(rk===render.k)document.querySelectorAll('#view input[id],#view select[id]').forEach(e=>{if(e.type!=='checkbox'&&e.type!=='radio'&&e.type!=='file')keep[e.id]=e.value});render.k=rk;
   $('#view').innerHTML=V[view]();
   Object.entries(keep).forEach(([id,v])=>{const e=document.getElementById(id);if(e&&v!==''&&e.value!==v)e.value=v});
-  {const q=document.getElementById('dtq'),tm=document.getElementById('dtm');if(q&&tm)tm.hidden=q.value==='unknown'}
+  {const tm=document.getElementById('dtm'),l=document.getElementById('dtml');if(tm&&l)l.textContent=tmLbl(tm.value)}
   $('#homeBtn').hidden=view==='home';$('#ttl').style.visibility=view==='home'?'visible':'hidden';$('#ttl').style.width=view==='home'?'':'0'}
 $('#view').addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},50));
 
@@ -874,7 +882,7 @@ const ACT={
  lockDev:()=>{if(window.FB)FB.signOut().then(()=>location.reload())},
  exportB:()=>{try{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='langhamhub-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){toast("Couldn't create the backup")}},
  dWho:(t,id)=>{diaryWho=id;try{localStorage.setItem('fp-dwho',id)}catch(e){}render(true)},
- dDel:t=>{const o=dGet(dWho(),diaryDay),k=t.dataset.k,m=o.meals[k]||{};m.items=(m.items||[]).filter((_,i)=>i!==+t.dataset.i);o.meals[k]=m;dSave(o)},
+ dDel:t=>{const o=dGet(dWho(),diaryDay),k=t.dataset.k,m=o.meals[k]||{};m.items=(m.items||[]).filter((_,i)=>i!==+t.dataset.i);delete m.alg;o.meals[k]=m;dSave(o)},
  dAlg:t=>{const key=pk(t.dataset.k||'add'),a=t.dataset.a,st=dPend[key]||(dPend[key]=new Set());st.has(a)?st.delete(a):st.add(a);render(true)},
  dSym:t=>{const o=dGet(dWho(),diaryDay),a=t.dataset.a,sy=o.sym||{on:true},st=new Set(sy.types||[]);st.has(a)?st.delete(a):st.add(a);sy.types=SYM.filter(x=>st.has(x));o.sym=sy;dSave(o)},
  dPdf:t=>{try{const r=diaryPdf(t.dataset.k);saveFile(r.name,r.bytes)}catch(e){toast("Couldn't create the PDF")}},
@@ -883,24 +891,28 @@ const ACT={
    const q0=it.time&&it.tq!=='unknown'?(it.tq||'exact'):'unknown';
    const f0=modal(`<h2>Edit entry</h2><label>Food or drink<input name="t" required value="${esc(it.t)}"></label>
    <div class="seg">${MEALS.map(([v,l])=>`<label><input type="radio" name="part" value="${v}" ${k===v?'checked':''}>${l}</label>`).join('')}</div>
-   <div class="row2"><label>Time<select name="tq">${TQ.map(([v,l])=>opt(v,l,q0===v)).join('')}</select></label><label id="etw">Time eaten<input type="time" name="time" value="${esc(it.time||'')}"></label></div>
+   <p class="al" style="margin:0 0 6px">Time eaten</p><div class="trow" style="margin-bottom:6px"><label class="tbtn" style="margin:0">${CLOCK}<span class="etl">${esc(tmLbl(q0==='unknown'?'':it.time))}</span><input type="time" name="time" value="${esc(q0==='unknown'?'':it.time||'')}"></label><label class="chk" style="margin:0"><input type="checkbox" name="appr" ${q0==='approx'?'checked':''}>Approx.</label><button type="button" class="pp2" data-act="eTclr">Clear</button></div><p class="tnote" style="margin:0 0 12px">Leave empty if the time is unknown.</p>
    <div class="seg">${POR.map(([v,l])=>`<label><input type="radio" name="kind" value="${v}" ${porOf(it)===v?'checked':''}>${l}</label>`).join('')}</div>
    <fieldset><legend>Allergens in this food</legend><div class="pp">${ALG.map(a=>`<label class="dy"><input type="checkbox" name="alg" value="${esc(a)}" ${(it.alg||[]).map(z=>AMAP[z]||z).includes(a)?'checked':''}>${esc(a)}</label>`).join('')}</div></fieldset>
    <div class="acts"><button type="button" class="btn d" data-act="dDelM" data-k="${k}" data-i="${i}">Delete</button><button type="button" class="btn" data-act="close">Cancel</button><button class="btn p">Save</button></div>`,f=>{
      const v=f.elements.t.value.trim();if(!v){toast('Add the food or drink');return false}const o2=dGet(dWho(),diaryDay),m=o2.meals[k]||{},arr=m.items||[];if(!arr[i])return;
-     const tq2=f.elements.tq.value,tm2=tq2==='unknown'?'':f.elements.time.value,np=f.elements.part.value||k;
-     const ni={...arr[i],t:v,time:tm2,tq:tm2?tq2:'unknown',kind:f.elements.kind.value||'whole',alg:[...f.querySelectorAll('[name=alg]:checked')].map(x=>x.value)};
-     if(np===k){arr[i]=ni;m.items=arr;o2.meals[k]=m}else{m.items=arr.filter((_,j)=>j!==i);o2.meals[k]=m;const m2=o2.meals[np]||{};m2.items=[...(m2.items||[]),ni];o2.meals[np]=m2}dSave(o2)});
-   const es=()=>{$('#etw').hidden=f0.elements.tq.value==='unknown'};f0.addEventListener('change',es);es()},
- dDelM:t=>{if(!t.dataset.armed){t.dataset.armed=1;t.textContent='Tap again to delete';return}const o=dGet(dWho(),diaryDay),k=t.dataset.k,m=o.meals[k]||{};m.items=(m.items||[]).filter((_,j)=>j!==+t.dataset.i);o.meals[k]=m;dSave(o);close()},
+     const tm2=f.elements.time.value,tq2=tm2?(f.elements.appr.checked?'approx':'exact'):'unknown',np=f.elements.part.value||k;
+     const ni={...arr[i],t:v,time:tm2,tq:tq2,kind:f.elements.kind.value||'whole',alg:[...f.querySelectorAll('[name=alg]:checked')].map(x=>x.value)};
+     if(np===k){arr[i]=ni;m.items=arr;o2.meals[k]=m}else{m.items=arr.filter((_,j)=>j!==i);delete m.alg;o2.meals[k]=m;const m2=o2.meals[np]||{};m2.items=[...(m2.items||[]),ni];o2.meals[np]=m2}dSave(o2)});
+   f0.addEventListener('input',()=>{f0.querySelector('.etl').textContent=tmLbl(f0.elements.time.value)})},
+ dDelM:t=>{if(!t.dataset.armed){t.dataset.armed=1;t.textContent='Tap again to delete';return}const o=dGet(dWho(),diaryDay),k=t.dataset.k,m=o.meals[k]||{};m.items=(m.items||[]).filter((_,j)=>j!==+t.dataset.i);delete m.alg;o.meals[k]=m;dSave(o);close()},
  pMove:(t,id,d)=>{const x=S.people[id];if(!x)return;const g=ppl().filter(y=>y.kind===x.kind),i=g.findIndex(y=>y.id===id),j=i+(+d);if(j<0||j>=g.length)return;[g[i],g[j]]=[g[j],g[i]];g.forEach((y,n)=>{if(S.people[y.id].order!==n){const{id:_,...r}=y;put('people',y.id,{...S.people[y.id],order:n})}})},
  dPart:t=>{dPartSel=t.dataset.v;document.querySelectorAll('[data-act=dPart]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===dPartSel))},
+ dApprox:t=>{dApprox=!dApprox;t.classList.toggle('on',dApprox);t.setAttribute('aria-pressed',dApprox)},
+ dTclr:()=>{const tm=$('#dtm');if(tm){tm.value='';$('#dtml').textContent=tmLbl('')}dApprox=false;document.querySelectorAll('[data-act=dApprox]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)})},
+ eTclr:()=>{const i=document.querySelector('#f [name=time]');if(i){i.value='';document.querySelector('#f .etl').textContent=tmLbl('');const a=document.querySelector('#f [name=appr]');if(a)a.checked=false}},
  dDinner:()=>{const mm=S.meals[diaryDay];if(!mm||!mm.meal)return;const o=dGet(dWho(),diaryDay),m=o.meals.evening||{};m.items=[...(m.items||[]),{t:mm.meal,time:'',tq:'unknown',kind:'whole',alg:[]}];o.meals.evening=m;dSave(o)},
  close,
  del:t=>{if(!t.dataset.armed){t.dataset.armed=1;t.textContent='Tap again to delete';return}del(t.dataset.c,t.dataset.id);close()}
 };
 function shift(n){if(view==='diary'){diaryDay=addD(diaryDay,n)}else if(view==='tasks'){taskDay=addD(taskDay,n)}else if(view==='calendar'&&calMode==='day'){cursor=addD(cursor,n)}else if(view==='calendar'&&calMode==='month'){const d=pd(cursor);d.setMonth(d.getMonth()+n,1);cursor=ds(d)}else cursor=addD(cursor,7*n);render(true)}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=ACT[t.dataset.act];if(f){e.preventDefault();f(t,t.dataset.id,t.dataset.d)}});
+document.addEventListener('input',e=>{if(e.target.id==='dtm'){const l=$('#dtml');if(l)l.textContent=tmLbl(e.target.value)}});
+document.addEventListener('click',e=>{if(e.target.type==='time'&&e.target.closest('.tbtn')&&e.target.showPicker){try{e.target.showPicker()}catch(er){}}const t=e.target.closest('[data-act]');if(!t)return;const f=ACT[t.dataset.act];if(f){e.preventDefault();f(t,t.dataset.id,t.dataset.d)}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
 document.addEventListener('change',e=>{const t=e.target;
@@ -909,6 +921,7 @@ document.addEventListener('change',e=>{const t=e.target;
     let n=0;for(const c of COLLS){const o=j[c];if(!o||typeof o!=='object')continue;for(const [id,v] of Object.entries(o)){if(!v||typeof v!=='object'||!/^[\w.~:@+-]{1,200}$/.test(id))continue;S[c]={...S[c],[id]:v};
       if(db){try{await db.collection(c).doc(id).set(v)}catch(e){fail(e);return}}n++}}if(!db)saveLocal();render(true);toast('Loaded '+n+' items')});t.value='';return}
   if(t.id==='dtq'){const tm=$('#dtm');if(tm)tm.hidden=t.value==='unknown';return}
+  if(t.id==='dtm'){const l=$('#dtml');if(l)l.textContent=tmLbl(t.value)}
   if(t.id==='dtm'&&t.value){dPartSel=partFromTime(t.value);document.querySelectorAll('[data-act=dPart]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===dPartSel));return}
   if(t.dataset.dsym){const o=dGet(dWho(),diaryDay);o.sym={...(o.sym||{}),on:t.checked};dSave(o);render(true);return}
   if(t.dataset.dsymn){const o=dGet(dWho(),diaryDay);if(((o.sym||{}).note||'')!==t.value){o.sym={...(o.sym||{on:true}),note:t.value};dSave(o)}return}
@@ -919,9 +932,9 @@ document.addEventListener('change',e=>{const t=e.target;
     const o=meal||ing?{meal,ing}:null,n={...S.meals};if(o)n[d]=o;else delete n[d];S.meals=n;
     if(db){const r=db.collection('meals').doc(d);(o?r.set(o):r.delete()).catch(fail)}else saveLocal()}});
 document.addEventListener('submit',e=>{if(e.target.id==='dform1'){e.preventDefault();const v=$('#din').value.trim();if(!v){toast('Type the food or drink first');$('#din').focus();return}
-    const tmv=$('#dtq').value==='unknown'?'':$('#dtm').value,tq=tmv?$('#dtq').value:'unknown',k=partSel(),key=pk('add'),pa=ALG.filter(a=>(dPend[key]||new Set()).has(a));
+    const tmv=$('#dtm').value,tq=tmv?(dApprox?'approx':'exact'):'unknown',k=partSel(),key=pk('add'),pa=ALG.filter(a=>(dPend[key]||new Set()).has(a));
     const o=dGet(dWho(),diaryDay),m=o.meals[k]||{};m.items=[...(m.items||[]),{t:v,time:tmv,tq,kind:$('#dkd').value,alg:pa}];o.meals[k]=m;
-    $('#din').value='';$('#dtm').value='';$('#dkd').value='whole';$('#dtq').value='exact';delete dPend[key];const fk=pk(k)+'|'+(m.items.length-1);dFlash=fk;setTimeout(()=>{if(dFlash===fk)dFlash=''},1800);dSave(o);render(true);toast('Added to '+k);return}
+    $('#din').value='';$('#dtm').value='';$('#dkd').value='whole';dApprox=false;delete dPend[key];const fk=pk(k)+'|'+(m.items.length-1);dFlash=fk;setTimeout(()=>{if(dFlash===fk)dFlash=''},1800);dSave(o);render(true);toast('Added to '+k);return}
   if(e.target.classList&&e.target.classList.contains('dform')){e.preventDefault();const k=e.target.dataset.k,i=$('#din-'+k),tm=$('#dtm-'+k),kd=$('#dkd-'+k),v=i.value.trim();if(!v)return;
     const o=dGet(dWho(),diaryDay),m=o.meals[k]||{};const key=pk(k),pa=ALG.filter(a=>(dPend[key]||new Set()).has(a));m.items=[...(m.items||[]),{t:v,time:tm.value,kind:kd.value,alg:pa}];o.meals[k]=m;i.value='';tm.value='';kd.value='whole';delete dPend[key];dFlash=key+'|'+(m.items.length-1);setTimeout(()=>{if(dFlash===key+'|'+(m.items.length-1))dFlash=''},1800);dSave(o);render(true);const n=$('#din-'+k);if(n)n.focus();return}
   if(e.target.id!=='shopf')return;e.preventDefault();const i=$('#shopin'),v=i.value.trim();if(!v)return;
