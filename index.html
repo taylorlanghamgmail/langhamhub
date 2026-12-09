@@ -673,8 +673,9 @@ function diaryPdf(kind){normDiary();const w=dWho(),p=S.people[w]||{},d=diaryDay,
     if(cols.some(c=>!(c.length===1&&c[0].t==='-')))g.push({cols,head:MEALS.map(m=>m[1]),sp:0,s:8.5});
     const dayAl=ALG.filter(a=>MEALS.some(([k])=>partAlg((o.meals||{})[k]).includes(a))),Rt=[dayAl.length?{t:'Allergens eaten: '+dayAl.join(', '),s:8.6,b:1,c:RD}:{t:'No allergens ticked',s:8.6,c:G}],Lf=[];
     const sy=o.sym||{};if(sy.on){Lf.push({t:'SYMPTOMS:',s:8.6,b:1,c:RD});(sy.types&&sy.types.length?sy.types:['Recorded']).forEach(z=>Lf.push({t:'• '+z,s:8.3,c:RD,ind:4}));if(sy.note)Lf.push({t:sy.note,s:8.1,c:RD,ind:4,gap:2});
-      const seen={};for(let i=0;i<=7;i++){const yy=S.diary[dId(w,addD(x,-i))];if(yy)MEALS.forEach(([k,l])=>partAlg((yy.meals||{})[k]).forEach(a=>(seen[a]=seen[a]||[]).push([i,(i===0?'same day':i===1?'1 day before':i+' days before')+' ('+l.toLowerCase()+')'])))}
-      const r=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]<=3)),ol=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]>=4)),ln=(a,f)=>'• '+a+': '+seen[a].filter(f).map(v=>v[1]).join(', ');
+      const seen={};for(let i=0;i<=7;i++){const yy=S.diary[dId(w,addD(x,-i))];if(yy)MEALS.forEach(([k,l])=>partAlg((yy.meals||{})[k]).forEach(a=>(seen[a]=seen[a]||[]).push([i,l.toLowerCase()])))}
+      const grp=v=>{const o=[];v.forEach(([i,l])=>{const z=o.find(q=>q[0]===i);z?z[1].push(l):o.push([i,[l]])});return o},dl=i=>i===0?'same day':i===1?'1 day before':i+' days before';
+      const r=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]<=3)),ol=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]>=4)),ln=(a,f)=>'• '+a+': '+grp(seen[a].filter(f)).map(([i,ls])=>dl(i)+' ('+ls.join(', ')+')').join(', ');
       Lf.push({t:'Possible causes, eaten in the 3 days before:'+(r.length?'':' none'),s:8.2,b:1,c:RD,gap:5});r.forEach(a=>Lf.push({t:ln(a,v=>v[0]<=3),s:7.9,c:RD,ind:4,hang:8}));
       if(ol.length){Lf.push({t:'Eaten 4 to 7 days before:',s:8.2,b:1,c:RD,gap:3});ol.forEach(a=>Lf.push({t:ln(a,v=>v[0]>=4),s:7.9,c:RD,ind:4,hang:8}))}
       g.push({t2:1,left:Lf,right:Rt,lw:0.64,sp:0})}
@@ -709,7 +710,7 @@ function vDiary(){normDiary();const ps=dpeople(),w=dWho(),d=diaryDay;
   const sy=o.sym||{},ago=i=>i===0?'today':i===1?'yesterday':i+' days ago',seen={};
   for(let i=0;i<=7;i++){const x=S.diary[dId(w,addD(d,-i))];if(x)MEALS.forEach(([k,l])=>partAlg((x.meals||{})[k]).forEach(a=>(seen[a]=seen[a]||[]).push([i,l.toLowerCase()])))}
   const recent=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]<=3)),older=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]>=4));
-  const crow=(a,f)=>`<div class="cz"><span class="ab on">${esc(a)}</span><span class="mute">${seen[a].filter(f).map(([i,l])=>ago(i)+' ('+l+')').join(' · ')}</span></div>`;
+  const crow=(a,f)=>`<div class="cz"><span class="ab on">${esc(a)}</span><span class="mute">${seen[a].filter(f).reduce((o,[i,l])=>{const z=o.find(q=>q[0]===i);z?z[1].push(l):o.push([i,[l]]);return o},[]).map(([i,ls])=>ago(i)+' ('+ls.join(', ')+')').join(' · ')}</span></div>`;
   const symCard=`<section class="card sym ${sy.on?'on':''}" style="margin-bottom:16px"><h3>Allergy / intolerance symptoms</h3>
     <label class="chk" style="font-weight:700"><input type="checkbox" data-dsym="1" ${sy.on?'checked':''}>${esc(p.name||'')} had symptoms on this day</label>
     ${sy.on?`<div class="alg" style="margin-top:12px">${SYM.map(x=>`<button type="button" class="ab ${(sy.types||[]).includes(x)?'on':''}" data-act="dSym" data-a="${esc(x)}" aria-pressed="${(sy.types||[]).includes(x)}">${esc(x)}</button>`).join('')}</div>
