@@ -610,7 +610,7 @@ const partSel=()=>dPartSel||(diaryDay===today()?partFromTime(pad(new Date().getH
 const tLabel=it=>it.time&&it.tq!=='unknown'?(it.tq==='approx'?'~':'')+it.time:'Unknown';
 const tKey=it=>it.time&&it.tq!=='unknown'?it.time:'99';const pk=k=>diaryDay+'|'+dWho()+'|'+k;
 function pdfBytes(blocks){const W=595,H=842,M=46,LW=W-2*M,pages=[];let ops=[],y=H-M;
-  const enc=t=>String(t).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/✓/g,'').replace(/[^\x20-\x7e\xa0-\xff\x96\x97]/g,'?');
+  const enc=t=>String(t).normalize('NFC').replace(/\r\n?/g,'\n').replace(/[‘’‚′]/g,"'").replace(/[“”„″]/g,'"').replace(/…/g,'\x85').replace(/•/g,'\x95').replace(/€/g,'\x80').replace(/™/g,'\x99').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/[  -  ]/g,' ').replace(/[\p{Extended_Pictographic}️︎‍⃣✓]/gu,'').replace(/[^\n\x20-\x7e\xa0-\xff\x80\x85\x95\x96\x97\x99]/g,'').replace(/[ \t]+$/gm,'').replace(/\n+$/,'');
   const pe=t=>t.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
   const wrap=(t,size,w,b)=>{const max=Math.max(10,Math.floor(w/(size*(b?0.56:0.5)))),out=[];t.split('\n').forEach(par=>{let line='';par.split(' ').forEach(word=>{if((line+' '+word).trim().length>max&&line){out.push(line);line=word}else line=line?line+' '+word:word});out.push(line)});return out};
   const np=()=>{pages.push(ops);ops=[];y=H-M};
