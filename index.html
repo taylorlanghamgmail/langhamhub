@@ -56,8 +56,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .al{font-weight:700;font-size:14px;margin:14px 0 6px}.dt{font:600 14px Sora,sans-serif;color:var(--mute);min-width:3em}.dm .si{min-height:44px}.dsi{flex-wrap:wrap;row-gap:2px}.por{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px calc(3em + 10px)}.de{flex:1;border:0;background:none;padding:6px 0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:40px}.de:hover{text-decoration:underline;text-underline-offset:3px}
 .dl{display:grid;gap:8px;margin:4px 0 12px}
 .dent{border:1px solid var(--line);border-left:4px solid #7b5cd6;background:light-dark(rgba(255,255,255,.82),rgba(255,255,255,.08));border-radius:14px;padding:8px 10px 6px;box-shadow:0 2px 10px var(--glow,rgba(0,0,0,.06))}
-.dtop{display:flex;align-items:flex-start;gap:6px}.dent .de{padding:2px 0;min-height:0}.dent .de b{display:block;font-size:16px;line-height:1.3}.dent .de small{display:block;color:var(--mute);font-size:13px}
-.dent{padding:8px 10px}.dent .alg{margin:4px 0 2px 68px}.dent .por{padding:6px 0 2px calc(4.4em + 6px)}
+.dtop{display:flex;align-items:flex-start;gap:6px}.dent .de{padding:2px 0;min-height:0}.dent .de b{display:block;font-size:16px;line-height:1.3}.dent .de .fa{color:var(--warn);font-weight:600;font-size:13px;margin-left:8px;white-space:normal}.de small{display:block;color:var(--mute);font-size:13px}
+.dent{padding:8px 10px}.unl{border:1px dashed var(--warn);border-radius:12px;padding:8px 10px;margin:2px 0 8px;font-size:13px}.unl b{display:block;color:var(--warn)}.unl span{color:var(--mute)}.unl .alg{margin:6px 0 0}.dent .alg{margin:4px 0 2px 68px}.dent .por{padding:6px 0 2px calc(4.4em + 6px)}
 .alg.sm .ab{min-height:26px;padding:2px 9px;font-size:12.5px;cursor:default}
 .dent.new{animation:dnew 1.8s ease-out}@keyframes dnew{0%{box-shadow:0 0 0 3px #8b6bd6,0 0 24px rgba(123,92,214,.6)}100%{box-shadow:0 2px 10px rgba(0,0,0,0)}}
 .dform{display:grid;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:14px;background:var(--soft)}
@@ -600,7 +600,8 @@ const dWho=()=>{const ps=dpeople();return ps.find(p=>p.id===diaryWho)?diaryWho:(
 const dId=(w,d)=>w+'_'+d;
 const dGet=(w,d)=>{const x=S.diary[dId(w,d)];const o=x?JSON.parse(JSON.stringify(x)):{person:w,date:d,meals:{},notes:''};o.meals=o.meals||{};return o};
 const dSave=o=>put('diary',dId(o.person,o.date),o);
-const partAlg=m=>{if(!m)return [];const st=new Set([...(m.alg||[]),...(m.items||[]).flatMap(it=>it.alg||[])].map(a=>AMAP[a]||a));return ALG.filter(a=>st.has(a))};
+const unl=m=>{if(!m)return [];const it=new Set((m.items||[]).flatMap(x=>(x.alg||[]).map(a=>AMAP[a]||a)));return ALG.filter(a=>(m.alg||[]).map(z=>AMAP[z]||z).includes(a)&&!it.has(a))};
+const partAlg=m=>{if(!m)return [];const st=new Set([...(m.items||[]).flatMap(it=>it.alg||[])].map(a=>AMAP[a]||a));return ALG.filter(a=>st.has(a))};
 const dPend={};let dFlash='',dPartSel='',dApprox=false;
 const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const tmLbl=v=>v?v:'Add time';
@@ -613,7 +614,7 @@ function pdfBytes(blocks){const W=595,H=842,M=46,LW=W-2*M,pages=[];let ops=[],y=
   const enc=t=>String(t).normalize('NFC').replace(/\r\n?/g,'\n').replace(/[‘’‚′]/g,"'").replace(/[“”„″]/g,'"').replace(/…/g,'\x85').replace(/•/g,'\x95').replace(/€/g,'\x80').replace(/™/g,'\x99').replace(/–/g,'\x96').replace(/—/g,'\x97').replace(/[  -  ]/g,' ').replace(/[\p{Extended_Pictographic}️︎‍⃣✓]/gu,'').replace(/[^\n\x20-\x7e\xa0-\xff\x80\x85\x95\x96\x97\x99]/g,'').replace(/[ \t]+$/gm,'').replace(/\n+$/,'');
   const pe=t=>t.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
   const wrap=(t,size,w,b)=>{const max=Math.max(8,Math.floor(w/(size*(b?0.56:0.5)))),out=[];t.split('\n').forEach(par=>{let line='';par.split(' ').forEach(word=>{if((line+' '+word).trim().length>max&&line){out.push(line);line=word}else line=line?line+' '+word:word});out.push(line)});return out};
-  const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584],tw=(t,sz)=>[...t].reduce((a,ch)=>a+(HW[ch.charCodeAt(0)-32]||556),0)*sz/1000;
+  const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584],HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584],tw=(t,sz,b)=>[...t].reduce((a,ch)=>a+((b?HB:HW)[ch.charCodeAt(0)-32]||556),0)*sz/1000;
   const np=()=>{pages.push(ops);ops=[];y=H-M};
   const txt=(t,f,sz,c,x,yy)=>ops.push(`BT /${f} ${sz} Tf ${(c||[0.09,0.08,0.15]).join(' ')} rg ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pe(t)}) Tj ET`);
   const lay=bk=>{
@@ -627,11 +628,12 @@ function pdfBytes(blocks){const W=595,H=842,M=46,LW=W-2*M,pages=[];let ops=[],y=
     if(bk.row){const lw=LW*0.44,gx=M+lw+12,rw=LW-lw-12,ls=bk.ls||12,rs=bk.rs||8.6,L=wrap(enc(bk.l),ls,lw,1),Rr=bk.r?wrap(enc(bk.r),rs,rw,1):[],lh=ls*1.25,rh=rs*1.32,h=Math.max(L.length*lh,Rr.length*rh+2)+(bk.sp||0);
       return {h,draw:()=>{y-=(bk.sp||0);const top=y;L.forEach((t,i)=>txt(t,'F2',ls,bk.lc,M,top-lh*(i+1)+2));Rr.forEach((t,i)=>txt(t,'F2',rs,bk.rc,gx,top-rh*(i+1)-(lh-rh)/2+1));y=top-h+(bk.sp||0)}}}
     if(bk.cols){const n=bk.cols.length,cw=LW/n,pad=5,sz=bk.s||8.5,hh=sz*2;
-      const cells=bk.cols.map(col=>{const out=[];col.forEach(ln=>{const s2=ln.s||sz;wrap(enc(ln.t),s2,cw-2*pad,ln.b).forEach((w,q)=>out.push({t:w,s:s2,b:ln.b,c:ln.c,gap:q?0:(ln.gap||0)}))});return out});
+      const RS=7.6,cells=bk.cols.map(col=>{const out=[];col.forEach(ln=>{const s2=ln.s||sz;wrap(enc(ln.t),s2,cw-2*pad,ln.b).forEach((w,q)=>out.push({t:w,s:s2,b:ln.b,c:ln.c,gap:q?0:(ln.gap||0)}));
+        if(ln.red){const rt=enc(ln.red),last=out[out.length-1],used=tw(last.t,last.s,last.b)+6;if(used+tw(rt,RS)<=cw-2*pad)last.rt=rt;else wrap(rt,RS,cw-2*pad).forEach(w=>out.push({t:w,s:RS,c:ln.rc,gap:0}))}});return out});
       const ch=Math.max(sz*1.32,...cells.map(c=>c.reduce((t,l)=>t+l.s*1.3+l.gap,0))),H2=hh+ch+pad*2;
       return {h:H2+(bk.sp||0),draw:()=>{y-=(bk.sp||0);const top=y,bot=top-H2;ops.push(`0.94 0.93 0.98 rg ${M} ${(top-hh).toFixed(1)} ${LW} ${hh.toFixed(1)} re f`);
         bk.head.forEach((h,i)=>txt(enc(h),'F2',sz+0.5,[0.36,0.23,0.55],M+i*cw+pad,top-hh+sz*0.62));
-        cells.forEach((c,i)=>{let yy=top-hh-pad;c.forEach(l=>{yy-=l.s*1.3+l.gap;txt(l.t,l.b?'F2':'F1',l.s,l.c,M+i*cw+pad,yy+l.s*0.25)})});
+        cells.forEach((c,i)=>{let yy=top-hh-pad;c.forEach(l=>{yy-=l.s*1.3+l.gap;txt(l.t,l.b?'F2':'F1',l.s,l.c,M+i*cw+pad,yy+l.s*0.25);if(l.rt)txt(l.rt,'F1',RS,[0.7,0.12,0.24],M+i*cw+pad+tw(l.t,l.s,l.b)+6,yy+l.s*0.25)})});
         ops.push(`0.8 0.78 0.88 RG 0.6 w ${M} ${bot.toFixed(1)} ${LW} ${H2.toFixed(1)} re S ${M} ${(top-hh).toFixed(1)} m ${M+LW} ${(top-hh).toFixed(1)} l S`);
         for(let i=1;i<n;i++)ops.push(`${(M+i*cw).toFixed(1)} ${bot.toFixed(1)} m ${(M+i*cw).toFixed(1)} ${top.toFixed(1)} l S`);y=bot}}}
     const sz=bk.s||10,ind=bk.ind||0,hg=bk.hang||0,lines=wrap(enc(bk.t),sz,LW-ind-hg,bk.b),lh=sz*1.3;
@@ -667,8 +669,8 @@ function diaryPdf(kind){normDiary();const w=dWho(),p=S.people[w]||{},d=diaryDay,
     if(!has(x)){const rr=rTx(x);g.push({t2:1,left:[{t:dn+'  -  nothing logged',s:9.5,c:G}],right:rr,lw:rr.length?0.5:1,nodiv:1,ra:1,sp:10,fill:[0.975,0.97,0.99]});B.push({group:g});return}
     const rq=rTx(x);g.push({t2:1,left:[{t:dn,s:11.5,b:1,c:[0.25,0.15,0.42]}],right:rq,lw:rq.length?0.5:1,nodiv:1,ra:1,sp:12,fill:[0.9,0.88,0.96]});
     const cols=MEALS.map(([k])=>{const m=(o.meals||{})[k]||{},it=[...(m.items||[])].sort((p1,p2)=>tKey(p1).localeCompare(tKey(p2))),out=[];
-      it.forEach((e,n)=>{const kn=e.time&&e.tq!=='unknown';out.push({t:(kn?(e.tq==='approx'?'~':'')+e.time+'  ':'')+e.t,b:1,gap:n?5:0});
-        out.push({t:porL(e)+(kn?'':' \xb7 time unknown'),c:G,s:7.6});const ia=(e.alg||[]).map(a=>AMAP[a]||a);if(ia.length)out.push({t:ia.join(', '),c:RD,s:7.6})});
+      it.forEach((e,n)=>{const kn=e.time&&e.tq!=='unknown';const ia=(e.alg||[]).map(a=>AMAP[a]||a);out.push({t:(kn?(e.tq==='approx'?'~':'')+e.time+'  ':'')+e.t,b:1,gap:n?5:0,red:ia.join(', '),rc:RD});
+        out.push({t:porL(e)+(kn?'':' \xb7 time unknown'),c:G,s:7.6})});
       if(!out.length)out.push({t:'-',c:G});return out});
     if(cols.some(c=>!(c.length===1&&c[0].t==='-')))g.push({cols,head:MEALS.map(m=>m[1]),sp:0,s:8.5});
     const dayAl=ALG.filter(a=>MEALS.some(([k])=>partAlg((o.meals||{})[k]).includes(a))),Rt=[dayAl.length?{t:'Allergens eaten: '+dayAl.join(', '),s:8.6,b:1,c:RD}:{t:'No allergens ticked',s:8.6,c:G}],Lf=[];
@@ -692,12 +694,11 @@ function vDiary(){normDiary();const ps=dpeople(),w=dWho(),d=diaryDay;
   const o=dGet(w,d),p=S.people[w]||{},lbl=d===today()?'Today':d===addD(today(),-1)?'Yesterday':fmt(d,{weekday:'short',day:'numeric',month:'short'});
   const cnt={};for(let i=0;i<7;i++){const x=S.diary[dId(w,addD(d,-i))];if(x)MEALS.map(m=>m[0]).forEach(k=>partAlg((x.meals||{})[k]).forEach(a=>cnt[a]=(cnt[a]||0)+1))}
   const pend=dPend[pk('add')]||new Set(),cur=partSel(),mm=S.meals[d];
-  const entry=(k,it,i)=>{const ia=(it.alg||[]).map(a=>AMAP[a]||a);return `<div class="dent ${dFlash===pk(k)+'|'+i?'new':''}"><div class="dtop"><span class="dtm2 ${it.time&&it.tq!=='unknown'?'':'nt2'}">${esc(tLabel(it))}</span><button class="de" data-act="dEdit" data-k="${k}" data-i="${i}" aria-label="Edit ${esc(it.t)}"><b>${esc(it.t)}</b><small>${porL(it)} · tap to edit</small></button><button class="x" data-act="dDel" data-k="${k}" data-i="${i}" aria-label="Remove ${esc(it.t)}">×</button></div>
-    ${ia.length?`<div class="alg sm">${ia.map(a=>`<span class="ab on">${esc(a)}</span>`).join('')}</div>`:''}</div>`};
+  const entry=(k,it,i)=>{const ia=(it.alg||[]).map(a=>AMAP[a]||a);return `<div class="dent ${dFlash===pk(k)+'|'+i?'new':''}"><div class="dtop"><span class="dtm2 ${it.time&&it.tq!=='unknown'?'':'nt2'}">${esc(tLabel(it))}</span><button class="de" data-act="dEdit" data-k="${k}" data-i="${i}" aria-label="Edit ${esc(it.t)}"><b>${esc(it.t)}${ia.length?`<span class="fa">${ia.map(esc).join(', ')}</span>`:''}</b><small>${porL(it)} · tap to edit</small></button><button class="x" data-act="dDel" data-k="${k}" data-i="${i}" aria-label="Remove ${esc(it.t)}">×</button></div></div>`};
   let total=0;const groups=MEALS.map(([k,l])=>{const m=o.meals[k]||{},items=(m.items||[]).map((it,i)=>({it,i})).sort((x,y)=>tKey(x.it).localeCompare(tKey(y.it))),al=partAlg(m),old=(m.alg||[]).map(a=>AMAP[a]||a);total+=items.length;
-    if(!items.length&&!old.length)return '';
+    if(!items.length)return '';
     return `<div class="dg"><div class="dgh"><b>${l}</b><span class="mute">${items.length} item${items.length===1?'':'s'}</span></div><div class="dl">${items.map(x=>entry(k,x.it,x.i)).join('')}</div>
-    ${old.length?`<p class="mute" style="font-size:13px;margin:0 0 6px">Also ticked for this ${l.toLowerCase()}: ${old.map(esc).join(', ')}</p>`:''}
+
     ${al.length?`<div class="alg sm dsum"><span class="mute">All allergens this ${l.toLowerCase()}:</span>${al.map(a=>`<span class="ab on">${esc(a)}</span>`).join('')}</div>`:''}</div>`}).join('');
   const addCard=`<section class="card dadd" style="margin-bottom:16px"><h3>Add food or drink</h3>
     ${mm&&mm.meal?`<div class="pl2"><span>Planned dinner: <b>${esc(mm.meal)}</b></span><button class="btn s" data-act="dDinner">+ Add to evening</button></div>`:''}
@@ -933,6 +934,12 @@ const ACT={
  pMove:(t,id,d)=>{const x=S.people[id];if(!x)return;const g=ppl().filter(y=>y.kind===x.kind),i=g.findIndex(y=>y.id===id),j=i+(+d);if(j<0||j>=g.length)return;[g[i],g[j]]=[g[j],g[i]];g.forEach((y,n)=>{if(S.people[y.id].order!==n){const{id:_,...r}=y;put('people',y.id,{...S.people[y.id],order:n})}})},
  dPart:t=>{dPartSel=t.dataset.v;document.querySelectorAll('[data-act=dPart]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===dPartSel))},
  dApprox:t=>{dApprox=!dApprox;t.classList.toggle('on',dApprox);t.setAttribute('aria-pressed',dApprox)},
+ dLink:t=>{const k=t.dataset.k,a=t.dataset.a,o=dGet(dWho(),diaryDay),m=o.meals[k]||{},its=m.items||[],l=(MEALS.find(x=>x[0]===k)||[,''])[1].toLowerCase();
+   modal(`<h2>Which food had ${esc(a)}?</h2><p class="mute" style="margin:0 0 10px">${esc(a)} was ticked for the ${l} but not against a food. Tick the food (or foods) it was in.</p>
+   ${its.length?`<div class="pp">${its.map((x,i)=>`<label class="dy"><input type="checkbox" name="it" value="${i}">${esc(x.t)}</label>`).join('')}</div>`:'<p class="empty">No foods logged for this part of the day.</p>'}
+   <div class="acts"><button type="button" class="btn" data-act="dUnl" data-k="${k}" data-a="${esc(a)}">Not in any of these, remove</button><button class="btn p">Save</button></div>`,f=>{const sel=[...f.querySelectorAll('[name=it]:checked')].map(x=>+x.value);if(!sel.length){toast('Tick a food, or choose remove');return false}
+     const o2=dGet(dWho(),diaryDay),m2=o2.meals[k]||{};m2.items=(m2.items||[]).map((x,i)=>sel.includes(i)?{...x,alg:ALG.filter(z=>[...(x.alg||[]).map(q=>AMAP[q]||q),a].includes(z))}:x);m2.alg=(m2.alg||[]).filter(z=>(AMAP[z]||z)!==a);if(!m2.alg.length)delete m2.alg;o2.meals[k]=m2;dSave(o2);toast('Linked '+a)})},
+ dUnl:t=>{const k=t.dataset.k,a=t.dataset.a,o=dGet(dWho(),diaryDay),m=o.meals[k]||{};m.alg=(m.alg||[]).filter(z=>(AMAP[z]||z)!==a);if(!m.alg.length)delete m.alg;o.meals[k]=m;dSave(o);close();toast('Removed '+a)},
  dTclr:()=>{const tm=$('#dtm');if(tm){tm.value='';$('#dtml').textContent=tmLbl('')}dApprox=false;document.querySelectorAll('[data-act=dApprox]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)})},
  eTclr:()=>{const i=document.querySelector('#f [name=time]');if(i){i.value='';document.querySelector('#f .etl').textContent=tmLbl('');const a=document.querySelector('#f [name=appr]');if(a)a.checked=false}},
  dDinner:()=>{const mm=S.meals[diaryDay];if(!mm||!mm.meal)return;const o=dGet(dWho(),diaryDay),m=o.meals.evening||{};m.items=[...(m.items||[]),{t:mm.meal,time:'',tq:'unknown',kind:'whole',alg:[]}];o.meals.evening=m;dSave(o)},
