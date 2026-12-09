@@ -53,7 +53,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dw{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.dw button{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--card);border-radius:99px;padding:5px 14px 5px 5px;font-weight:700;min-height:44px;cursor:pointer}.dw button[aria-pressed=true]{background:var(--pl);border-color:var(--pl);color:#fff}.dw .av{margin:0}
 .alg{display:flex;flex-wrap:wrap;gap:6px}.ab{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 11px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:36px}.ab.on{background:light-dark(#fde8ea,#3d1c22);border-color:var(--warn);color:var(--warn)}.ab.on::before{content:'\2713  '}
 .sym.on{border:2px solid var(--warn)}.cz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.cz:last-child{border:0}
-.al{font-weight:700;font-size:14px;margin:14px 0 6px}.dt{font:600 14px Sora,sans-serif;color:var(--mute);min-width:3em}.dm .si{min-height:44px}.dsi{flex-wrap:wrap;row-gap:2px}.por{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px calc(3em + 10px)}.pp2{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;min-height:32px;cursor:pointer}.pp2.on{background:var(--grad);color:#fff;border-color:transparent}
+.al{font-weight:700;font-size:14px;margin:14px 0 6px}.dt{font:600 14px Sora,sans-serif;color:var(--mute);min-width:3em}.dm .si{min-height:44px}.dsi{flex-wrap:wrap;row-gap:2px}.por{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px calc(3em + 10px)}.de{flex:1;border:0;background:none;padding:6px 0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:40px}.de:hover{text-decoration:underline;text-underline-offset:3px}
+.pl{margin:-2px 0 8px;font-size:14px;color:var(--mute)}.pl b{color:var(--ink)}
+.pr .mv{display:flex;flex-direction:column;gap:4px;flex:none}.pr .mv .btn{min-width:40px;padding:5px 8px}.pr .mv .btn:disabled{opacity:.35;cursor:default}
+.pp2{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;min-height:32px;cursor:pointer}.pp2.on{background:var(--grad);color:#fff;border-color:transparent}
 .nx{width:100%;display:grid;gap:6px;margin-top:6px}
 .nr{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:8px;align-items:center;background:rgba(255,255,255,.15);border-radius:10px;padding:7px 9px;font-size:14px;line-height:1.25}
 .nr b{font:700 13.5px/1.2 Sora,sans-serif}.nr b i{display:block;font-style:normal;font-weight:500;opacity:.9}
@@ -316,7 +319,7 @@ let ME='',started=false,taskDay=today(),db=null,view='home',cursor=today(),calMo
 const VIEWS=['home','today','calendar','plan','tasks','meals','shopping','bills','setup','spend','diary'];
 
 const list=c=>Object.entries(S[c]).map(([id,v])=>({id,...v}));
-const ppl=()=>list('people').sort((a,b)=>Object.keys(KIND).indexOf(a.kind)-Object.keys(KIND).indexOf(b.kind)||String(a.name).localeCompare(b.name));
+const ppl=()=>list('people').sort((a,b)=>Object.keys(KIND).indexOf(a.kind)-Object.keys(KIND).indexOf(b.kind)||(a.order??999)-(b.order??999)||String(a.name).localeCompare(b.name));
 const adults=()=>ppl().filter(p=>p.kind==='adult');
 const ini=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const avatar=p=>`<span class="av ${p.kind==='pet'?'pet':''}" style="--c:${col(p.color)}" title="${esc(p.name)}">${esc(ini(p.name))}</span>`;
@@ -539,7 +542,7 @@ function wsum(w){if(!w||!w.w1)return 'Not set yet';const f=k=>k.map((x,i)=>x&&x.
 function vSetup(){const p=ppl(),st=SET(),rt=list('routines').sort((a,b)=>String(a.title).localeCompare(b.title));
   const nx=x=>{const n=nextPays(x.pay,today(),1)[0];return n?' · next '+fmt(n,{weekday:'short',day:'numeric',month:'short'}):''};
   return `<div class="head"><h2>Settings</h2></div><div class="grid">
-  <section class="card"><h3>Family & pay days<span class="sp"></span><button class="btn s p" data-act="addPerson">+ Add</button></h3>${p.map(x=>`<div class="pr">${avatar(x)}<span><b>${esc(x.name)}</b><br><small class="mute">${KIND[x.kind]||'Adult'}${x.kind==='adult'&&x.pay&&x.pay.type?' · paid '+esc(ruleText(x.pay))+nx(x):''}</small></span><button class="btn s" data-act="person" data-id="${esc(x.id)}">Edit</button></div>`).join('')||'<p class="empty">No one added yet.</p>'}</section>
+  <section class="card"><h3>Family & pay days<span class="sp"></span><button class="btn s p" data-act="addPerson">+ Add</button></h3>${p.map(x=>{const g=p.filter(y=>y.kind===x.kind),gi=g.indexOf(x);return `<div class="pr">${avatar(x)}<span><b>${esc(x.name)}</b><br><small class="mute">${KIND[x.kind]||'Adult'}${x.kind==='adult'&&x.pay&&x.pay.type?' · paid '+esc(ruleText(x.pay))+nx(x):''}</small></span><span class="mv"><button class="btn s" data-act="pMove" data-id="${esc(x.id)}" data-d="-1" ${gi===0?'disabled':''} aria-label="Move ${esc(x.name)} up">↑</button><button class="btn s" data-act="pMove" data-id="${esc(x.id)}" data-d="1" ${gi===g.length-1?'disabled':''} aria-label="Move ${esc(x.name)} down">↓</button></span><button class="btn s" data-act="person" data-id="${esc(x.id)}">Edit</button></div>`}).join('')}${p.length>1?'<p class="mute" style="font-size:13px;margin:8px 0 0">Use ↑ ↓ to set the order names appear across the app. Adults, children and pets are ordered within their own group.</p>':p.length?'':'<p class="empty">No one added yet.</p>'}</section>
   <section class="card"><h3>Working patterns</h3>${adults().map(x=>`<div class="pr">${avatar(x)}<span><b>${esc(x.name)}</b><br><small class="mute">${esc(wsum(x.work))}</small></span><button class="btn s" data-act="work" data-id="${esc(x.id)}">Edit</button></div>`).join('')||'<p class="empty">Add the adults first.</p>'}<p class="mute" style="font-size:14px;margin:10px 0 0">Shifts show in the calendar automatically. They're skipped on days covered by that person's Annual leave event, and on bank holidays unless you tick "works bank holidays". Add overtime as its own event.</p></section>
   <section class="card"><h3>Tasks<span class="sp"></span><button class="btn s p" data-act="addChore">+ Add</button></h3>${list('chores').sort((a,b)=>String(a.name).localeCompare(b.name)).map(c=>`<div class="pr"><span><b>${esc(c.name)}</b><br><small class="mute">${esc(taskText(c))}</small></span><button class="btn s" data-act="chore" data-id="${esc(c.id)}">Edit</button></div>`).join('')||`<p class="empty">No tasks yet.</p><button class="btn a" data-act="starter">Add starter tasks</button>`}
    ${list('chores').some(c=>freqOf(c)==='weekly')?`<p class="mute" style="font-size:14px;margin:10px 0 6px">"Spread evenly" moves weekly tasks so no day is overloaded.</p><button class="btn s" data-act="spread">Spread evenly</button>`:''}</section>
@@ -631,8 +634,9 @@ function vDiary(){normDiary();const ps=dpeople(),w=dWho(),d=diaryDay;
   const o=dGet(w,d),p=S.people[w]||{},lbl=d===today()?'Today':d===addD(today(),-1)?'Yesterday':fmt(d,{weekday:'short',day:'numeric',month:'short'});
   const cnt={};for(let i=0;i<7;i++){const x=S.diary[dId(w,addD(d,-i))];if(x)MEALS.map(m=>m[0]).forEach(k=>(((x.meals||{})[k]||{}).alg||[]).forEach(a=>cnt[a]=(cnt[a]||0)+1))}
   const sec=([k,l])=>{const m=o.meals[k]||{},items=m.items||[],al=m.alg||[];
-    return `<section class="card dm"><h3>${l}<span class="sp"></span>${k==='evening'&&S.meals[d]&&S.meals[d].meal?`<button class="btn s" data-act="dDinner">+ ${esc(S.meals[d].meal)}</button>`:''}</h3>
-    ${items.map((it,i)=>`<div class="si dsi"><span class="dt">${esc(it.time||'')}</span><span style="flex:1">${esc(it.t)}</span><button class="x" data-act="dDel" data-k="${k}" data-i="${i}" aria-label="Remove ${esc(it.t)}">×</button><div class="por" role="group" aria-label="Portion for ${esc(it.t)}">${POR.map(([v,l])=>`<button type="button" class="pp2 ${porOf(it)===v?'on':''}" data-act="dPor" data-k="${k}" data-i="${i}" data-v="${v}" aria-pressed="${porOf(it)===v}">${l}</button>`).join('')}</div></div>`).join('')||`<p class="empty" style="margin:0">Nothing logged yet.</p>`}
+    return `<section class="card dm"><h3>${l}<span class="sp"></span>${k==='evening'&&S.meals[d]&&S.meals[d].meal?`<button class="btn s" data-act="dDinner">+ Tonight's dinner</button>`:''}</h3>
+    ${k==='evening'&&S.meals[d]&&S.meals[d].meal?`<p class="pl">Planned for tonight: <b>${esc(S.meals[d].meal)}</b></p>`:''}
+    ${items.map((it,i)=>`<div class="si dsi"><span class="dt">${esc(it.time||'')}</span><button class="de" data-act="dEdit" data-k="${k}" data-i="${i}" aria-label="Edit ${esc(it.t)}">${esc(it.t)}</button><button class="x" data-act="dDel" data-k="${k}" data-i="${i}" aria-label="Remove ${esc(it.t)}">×</button><div class="por" role="group" aria-label="Portion for ${esc(it.t)}">${POR.map(([v,l])=>`<button type="button" class="pp2 ${porOf(it)===v?'on':''}" data-act="dPor" data-k="${k}" data-i="${i}" data-v="${v}" aria-pressed="${porOf(it)===v}">${l}</button>`).join('')}</div></div>`).join('')||`<p class="empty" style="margin:0">Nothing logged yet.</p>`}
     <form class="dform" data-k="${k}" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><input class="in" id="din-${k}" placeholder="Add food or drink" autocomplete="off" aria-label="Add to ${l}" style="flex:1 1 100%">
       <select class="in" id="dkd-${k}" style="flex:2 1 8.6em;width:auto;padding-right:6px" aria-label="Portion">${POR.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><input class="in" type="time" id="dtm-${k}" style="flex:1 1 6em;width:auto" aria-label="Time (optional)"><button class="btn p" style="flex:0 0 auto">Add</button></form>
     <p class="al">Allergens eaten this ${l.toLowerCase()}${al.length?` <span class="tag warn">${al.length}</span>`:''}</p><div class="alg">${ALG.map(a=>`<button type="button" class="ab ${al.includes(a)?'on':''}" data-act="dAlg" data-k="${k}" data-a="${esc(a)}" aria-pressed="${al.includes(a)}">${esc(a)}</button>`).join('')}</div></section>`};
@@ -677,7 +681,10 @@ function render(force){const a=document.activeElement;
   if(!force&&a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'){pending=true;return}
   pending=false;
   const V={home:vHome,today:vToday,calendar:vCal,plan:vPlan,tasks:vTasks,meals:vMeals,shopping:vShop,bills:vBills,spend:vSpend,setup:vSetup,diary:vDiary};
+  const rk=view+'|'+(view==='diary'?diaryDay+'|'+dWho():''),keep={};
+  if(rk===render.k)document.querySelectorAll('#view input[id],#view select[id]').forEach(e=>{if(e.type!=='checkbox'&&e.type!=='radio'&&e.type!=='file')keep[e.id]=e.value});render.k=rk;
   $('#view').innerHTML=V[view]();
+  Object.entries(keep).forEach(([id,v])=>{const e=document.getElementById(id);if(e&&v!==''&&e.value!==v)e.value=v});
   $('#homeBtn').hidden=view==='home';$('#ttl').style.visibility=view==='home'?'visible':'hidden';$('#ttl').style.width=view==='home'?'':'0'}
 $('#view').addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},50));
 
@@ -840,6 +847,14 @@ const ACT={
  dSym:t=>{const o=dGet(dWho(),diaryDay),a=t.dataset.a,sy=o.sym||{on:true},st=new Set(sy.types||[]);st.has(a)?st.delete(a):st.add(a);sy.types=SYM.filter(x=>st.has(x));o.sym=sy;dSave(o)},
  dPdf:t=>{try{const r=diaryPdf(t.dataset.k);saveFile(r.name,r.bytes)}catch(e){toast("Couldn't create the PDF")}},
  dPor:t=>{const o=dGet(dWho(),diaryDay),k=t.dataset.k,m=o.meals[k]||{},it=(m.items||[])[+t.dataset.i];if(!it)return;it.kind=t.dataset.v;o.meals[k]=m;dSave(o)},
+ dEdit:t=>{const k=t.dataset.k,i=+t.dataset.i,o=dGet(dWho(),diaryDay),it=((o.meals[k]||{}).items||[])[i];if(!it)return;
+   modal(`<h2>Edit entry</h2><label>Food or drink<input name="t" required value="${esc(it.t)}"></label><label>Time (optional)<input type="time" name="time" value="${esc(it.time||'')}"></label>
+   <div class="seg">${POR.map(([v,l])=>`<label><input type="radio" name="kind" value="${v}" ${porOf(it)===v?'checked':''}>${l}</label>`).join('')}</div>
+   <div class="acts"><button type="button" class="btn d" data-act="dDelM" data-k="${k}" data-i="${i}">Delete</button><button type="button" class="btn" data-act="close">Cancel</button><button class="btn p">Save</button></div>`,f=>{
+     const v=f.elements.t.value.trim();if(!v){toast('Add the food or drink');return false}const o2=dGet(dWho(),diaryDay),m=o2.meals[k]||{},arr=m.items||[];if(!arr[i])return;
+     arr[i]={...arr[i],t:v,time:f.elements.time.value,kind:f.elements.kind.value||'whole'};m.items=arr;o2.meals[k]=m;dSave(o2)})},
+ dDelM:t=>{if(!t.dataset.armed){t.dataset.armed=1;t.textContent='Tap again to delete';return}const o=dGet(dWho(),diaryDay),k=t.dataset.k,m=o.meals[k]||{};m.items=(m.items||[]).filter((_,j)=>j!==+t.dataset.i);o.meals[k]=m;dSave(o);close()},
+ pMove:(t,id,d)=>{const x=S.people[id];if(!x)return;const g=ppl().filter(y=>y.kind===x.kind),i=g.findIndex(y=>y.id===id),j=i+(+d);if(j<0||j>=g.length)return;[g[i],g[j]]=[g[j],g[i]];g.forEach((y,n)=>{if(S.people[y.id].order!==n){const{id:_,...r}=y;put('people',y.id,{...S.people[y.id],order:n})}})},
  dDinner:()=>{const mm=S.meals[diaryDay];if(!mm||!mm.meal)return;const o=dGet(dWho(),diaryDay),m=o.meals.evening||{};m.items=[...(m.items||[]),{t:mm.meal,time:'',kind:'whole'}];o.meals.evening=m;dSave(o)},
  close,
  del:t=>{if(!t.dataset.armed){t.dataset.armed=1;t.textContent='Tap again to delete';return}del(t.dataset.c,t.dataset.id);close()}
