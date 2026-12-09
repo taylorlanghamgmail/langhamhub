@@ -678,7 +678,8 @@ function diaryPdf(kind){normDiary();const w=dWho(),p=S.people[w]||{},d=diaryDay,
       const r=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]<=3)),ol=ALG.filter(a=>seen[a]&&seen[a].some(v=>v[0]>=4)),ln=(a,f)=>'• '+a+': '+grp(seen[a].filter(f)).map(([i,ls])=>dl(i)+' ('+ls.join(', ')+')').join(', ');
       Lf.push({t:'Possible causes, eaten in the 3 days before:'+(r.length?'':' none'),s:8.2,b:1,c:RD,gap:5});r.forEach(a=>Lf.push({t:ln(a,v=>v[0]<=3),s:7.9,c:RD,ind:4,hang:8}));
       if(ol.length){Lf.push({t:'Eaten 4 to 7 days before:',s:8.2,b:1,c:RD,gap:3});ol.forEach(a=>Lf.push({t:ln(a,v=>v[0]>=4),s:7.9,c:RD,ind:4,hang:8}))}
-      g.push({t2:1,left:Lf,right:Rt,lw:0.64,sp:0})}
+      const Rl=[{t:'Allergens eaten:',s:8.6,b:1,c:RD}];dayAl.forEach(a=>Rl.push({t:'• '+a+' ('+MEALS.filter(([k])=>partAlg((o.meals||{})[k]).includes(a)).map(m=>m[1].toLowerCase()).join(', ')+')',s:8.3,c:RD,ind:4,hang:8}));if(!dayAl.length)Rl.push({t:'None ticked',s:8.3,c:G,ind:4});
+      g.push({t2:1,left:Lf,right:Rl,lw:0.64,sp:0})}
     else g.push({t2:1,left:Rt,right:[],lw:1,sp:0});
     if(o.notes)g.push({t:'Notes: '+o.notes,s:8.8,c:G,sp:4});B.push({group:g})});
   const nm=(p.name||'Diary').replace(/[^\w .-]/g,'');
